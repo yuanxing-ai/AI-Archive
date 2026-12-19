@@ -1,0 +1,26 @@
+name: 补充或纠正下载源
+description: 提交魔搭等公开镜像、缺失分片或错误匹配线索。
+title: "[来源] "
+body:
+  - type: markdown
+    attributes:
+      value: 只贴可公开访问的仓库页面，不要包含令牌、签名参数或私人地址。
+  - type: input
+    id: upstream
+    attributes:
+      label: 模型编号、版本及原仓库链接
+    validations:
+      required: true
+  - type: input
+    id: mirror
+    attributes:
+      label: 待核来源的文件树链接
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: 文件覆盖与核对结果
+      description: 请分别列出两边的文件路径、分片数、字节数和可比较的 SHA-256。无法核对时写“待核”，无需为此下载权重。
+    validations:
+      required: true
