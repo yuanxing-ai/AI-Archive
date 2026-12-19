@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 from version import VERSION
 import os,queue,threading,sys,shutil
 from pathlib import Path
