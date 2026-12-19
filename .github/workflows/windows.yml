@@ -1,0 +1,136 @@
+name: Windows portable
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional draft release tag (e.g. v1.0.0). Leave blank for test builds."
+        type: string
+        required: false
+        default: ''
+      include_index:
+        description: "Collect public HF metadata for direct downloads (no model bytes)"
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -B tools/release.py prepare
+      - run: python -B -m unittest discover -s tests -p '*.py'
+
+  build:
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      checksums: ${{ steps.pack.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - id: prepare
+        run: python -B tools/release.py prepare
+      - run: python -m pip install pyinstaller==6.16.0
+      - name: Reject pre-existing metadata
+        run: if (Test-Path release-index.json) { throw "Expected a clean checkout" }
+      - if: github.event_name == 'push' || inputs.include_index
+        run: python -B tools/make_index.py
+      - run: python -B tools/build_windows.py
+      - id: pack
+        run: python -B tools/release.py package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Archive-${{ steps.prepare.outputs.version }}-packages
+          path: dist/release/
+          if-no-files-found: error
+          compression-level: 0
+
+  draft:
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_tag != '' && inputs.include_index)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Do not check out or execute repository code in this write-capable job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: AI-Archive-${{ needs.build.outputs.version }}-packages
+          path: packages
+      - name: Verify assets and create an unpublished draft
+        working-directory: packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          SUMS_DIGEST: ${{ needs.build.outputs.checksums }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            [[ "$RELEASE_TAG" == "v$VERSION" && "$GITHUB_REF" == refs/heads/main ]]
+          else
+            [[ "$GITHUB_REF_NAME" == "v$VERSION" ]]
+          fi
+          [[ "$SUMS_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          tag="v$VERSION"
+          all="AI-Archive-$VERSION-All.zip"
+          domestic="AI-Archive-$VERSION-Domestic.zip"
+          sums="SHA256SUMS.txt"
+          for f in "$all" "$domestic" "$sums"; do [[ -s "$f" && ! -L "$f" ]]; done
+          printf '%s  %s\n' "$SUMS_DIGEST" "$sums" | sha256sum -c -
+          sha256sum "$all" "$domestic" | cmp - "$sums"
+          repo="repos/$GITHUB_REPOSITORY"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            [[ "$(gh api "$repo/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
+            refs="$(gh api "$repo/git/matching-refs/tags/$tag" --jq '.[] | .ref')"
+            if ! grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+              gh api --method POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+            fi
+          fi
+          [[ "$(gh api "$repo/commits/$tag" --jq .sha)" == "$GITHUB_SHA" ]]
+          releases() {
+            gh api --paginate --slurp "$repo/releases?per_page=100" |
+              jq -c --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]'
+          }
+          [[ "$(releases)" == "[]" ]] || { echo 'Existing draft or published release. Review it manually.'; exit 1; }
+          gh release create "$tag" "$all" "$domestic" "$sums" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "AI Archive $VERSION" \
+            --notes "Windows x64 请选择一个包。All 优先魔搭，缺项可由 HF 补齐。Domestic 的主列表下载不访问 HF 官网。两版都可打开 Start.cmd。安装前请核对 SHA256SUMS.txt。完整更新说明见 CHANGELOG.md。"
+          info="$(releases)"
+          jq -e 'length == 1 and .[0].draft and (.[0].assets | length == 3)' <<<"$info" >/dev/null
+          for f in "$all" "$domestic" "$sums"; do
+            sha="$(sha256sum "$f" | cut -d ' ' -f1)"
+            jq -e --arg f "$f" --arg h "sha256:$sha" \
+              'any(.[0].assets[]; .name == $f and .state == "uploaded" and .digest == $h)' <<<"$info" >/dev/null
+          done
+          echo 'Digest checks passed. Review and publish the draft manually.' >> "$GITHUB_STEP_SUMMARY"
