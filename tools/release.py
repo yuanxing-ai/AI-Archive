@@ -21,7 +21,9 @@ APP = tuple('''
     watch.py watch_ui.py shelf.py retention.py codex_bridge.py catalog.json
     track93.py talk94.py queue95.py version.py software_update.py update_ui.py catalog_ui.py catalog_store.py public_catalog.py queue_store.py
 '''.split())
-DOCS = ('README.md', 'CHANGELOG.md', '使用说明.txt', '39项来源核对表.txt',
+DOCS = ('LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'DISCLAIMER.md',
+        'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md',
+        'README.md', 'CHANGELOG.md', '使用说明.txt', '39项来源核对表.txt',
         '社区模型来源与取舍.txt', '05-收藏凭据.txt')
 INDEX = 'release-index.json'
 EDITIONS = ('All','Domestic')
@@ -160,6 +162,14 @@ def package(root, repository):
     win_names = windows_files(win, (version, owner))
     for name in source_names:
         if name in DOCS:
+            expected, actual = (root / name).read_bytes(), (win / name).read_bytes()
+            if name == 'THIRD_PARTY_NOTICES.md':
+                matches = (actual.startswith(expected)
+                           and b'PYTHON SOFTWARE FOUNDATION LICENSE' in actual[len(expected):].upper())
+            else:
+                matches = actual == expected
+            if not expected or not matches:
+                raise ValueError('Bundled document differs from source: ' + name)
             continue
         bundled = win / '_internal' / name
         if digest(root / name) != digest(bundled):

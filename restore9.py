@@ -59,7 +59,7 @@ def write(root,tag,data,guide,reserve,ev):
         import io,zipfile,hashlib
         folder=Path(__file__).resolve().parent
         buf=io.BytesIO()
-        names='Start.cmd edition.txt version.py queue_store.py update_ui.py catalog_ui.py catalog_store.py public_catalog.py software_update.py direct101.py start.py tips100.py views96.py offline_ui.py vault9.py rescue9.py demo9.py restore9.py providers9.py assistant_ui.py dashboard.py engine.py sources91.py tasks91.py cleanup92.py community.py inventory.py layout.py local_schedule.py maintenance.py monitor.py watch.py watch_ui.py shelf.py retention.py codex_bridge.py catalog.json 39项来源核对表.txt track93.py talk94.py queue95.py 使用说明.txt 社区模型来源与取舍.txt README.md CHANGELOG.md 05-收藏凭据.txt'.split()
+        names='Start.cmd edition.txt version.py queue_store.py update_ui.py catalog_ui.py catalog_store.py public_catalog.py software_update.py direct101.py start.py tips100.py views96.py offline_ui.py vault9.py rescue9.py demo9.py restore9.py providers9.py assistant_ui.py dashboard.py engine.py sources91.py tasks91.py cleanup92.py community.py inventory.py layout.py local_schedule.py maintenance.py monitor.py watch.py watch_ui.py shelf.py retention.py codex_bridge.py catalog.json 39项来源核对表.txt track93.py talk94.py queue95.py 使用说明.txt 社区模型来源与取舍.txt README.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.md DISCLAIMER.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md 05-收藏凭据.txt'.split()
         if (folder/'release-index.json').is_file():names.append('release-index.json')
         with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
             for name in names:

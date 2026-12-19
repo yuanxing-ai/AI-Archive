@@ -4,9 +4,9 @@
 
 下载一个模型可能要保存几十个分片。AI Archive 会按清单逐个匹配来源，记录中断位置，下载后从硬盘读回校验。下次接上移动硬盘，你可以查看已经收齐的模型、继续未完成的任务，或核对迁盘时有没有漏拷文件。
 
-**Windows x64** · **v1.0.0** · **内置 39 个模型、工具和跟踪条目** · **下载、校验和定期查新无需 Codex**
+**Windows x64** · **v1.0.1** · **内置 39 个模型、工具和跟踪条目** · **下载、校验和定期查新无需 Codex**
 
-[下载 Windows 便携版](https://github.com/yuanxing-ai/AI-Archive/releases/latest) · [选择下载包](#选择下载包) · [第一次下载](#第一次下载) · [功能导航](#功能导航) · [同步清单](#同步清单) · [基础查新](#基础查新) · [迁移收藏盘](#迁移收藏盘) · [常见问题](#常见问题) · [更新记录](CHANGELOG.md)
+[下载 Windows 便携版](https://github.com/yuanxing-ai/AI-Archive/releases/latest) · [选择下载包](#选择下载包) · [第一次下载](#第一次下载) · [功能导航](#功能导航) · [同步清单](#同步清单) · [基础查新](#基础查新) · [迁移收藏盘](#迁移收藏盘) · [常见问题](#常见问题) · [更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [GPL-3.0-only](LICENSE)
 
 ## 适用范围
 
@@ -45,7 +45,7 @@
 下载同一发布下的 `SHA256SUMS.txt`，在 ZIP 所在目录打开 PowerShell。以下以首版 Domestic 为例，其他版本替换文件名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\AI-Archive-1.0.0-Domestic.zip
+Get-FileHash -Algorithm SHA256 .\AI-Archive-1.0.1-Domestic.zip
 ```
 
 将结果与清单中**同名 ZIP** 对应的摘要逐位比较。若不一致，先不要运行。便携包解压后内部的同名清单用于核对各文件。摘要用于检查内容一致性，不能独立证明作者身份。
@@ -56,7 +56,7 @@ Get-FileHash -Algorithm SHA256 .\AI-Archive-1.0.0-Domestic.zip
 
 以 **01 · Qwen3-4B** 为例。它只取约 2.5 GB 的 Q4_K_M GGUF，适合测试下载、校验和打开目录的完整流程。磁盘默认另预留 10 GB，请多留一些余量。
 
-1. **启动**。把程序完整解压到独立目录，例如 `C:\Apps\AI-Archive-1.0.0`，双击 `Start.cmd`。
+1. **启动**。把程序完整解压到独立目录，例如 `C:\Apps\AI-Archive-1.0.1`，双击 `Start.cmd`。
 2. **选择保存位置**。选 `E:\` 会建立 `E:\AI-Archive`。已有收藏库就直接选原来的 `AI-Archive` 文件夹。程序和收藏库请分开放。
 3. **确认下载范围**。在主列表搜索 `01`，打开「详情」确认文件和容量，点「下载文件」。通常无需先检测来源。
 4. **等待自动校验**。底部显示实时速度、预计剩余时间、还需下载的容量和当前阶段。进入校验阶段后，程序会从硬盘重新读取文件。
@@ -244,13 +244,14 @@ Codex 需要可用的本机 CLI 和登录状态，可能消耗服务额度。AI 
 ## 帮助与贡献
 
 - [使用说明](使用说明.txt) · [39 项来源核对表](39项来源核对表.txt) · [社区模型来源与取舍](社区模型来源与取舍.txt) · [指定文件与摘要示例](05-收藏凭据.txt)
-- 报告问题时，请在 [Issues](https://github.com/yuanxing-ai/AI-Archive/issues) 中附上软件版本、All 或 Domestic、Windows 版本、条目编号、复现步骤、预期与实际结果、脱敏后的报错。请勿提交整份收藏库、原始日志、查新报告、令牌或含个人路径的截图。
-- 维护者可查看 [软件发布说明](https://github.com/yuanxing-ai/AI-Archive/blob/main/PUBLISH.md) 和 [公共清单维护指南](https://github.com/yuanxing-ai/AI-Archive/blob/main/PUBLISH_CATALOG.md)。提交前请使用带 Tk 的 Python 在项目根目录运行测试。
+- 想让更多人用上好模型？可以[推荐模型](https://github.com/yuanxing-ai/AI-Archive/issues/new?template=model.yml)、[补充魔搭等下载源](https://github.com/yuanxing-ai/AI-Archive/issues/new?template=source.yml)或[报告故障](https://github.com/yuanxing-ai/AI-Archive/issues/new?template=bug.yml)。请使用公开文件树链接，隐去私人路径和令牌。安全问题请按[安全报告指南](SECURITY.md)私下反馈。
+- 想提交代码？请先看[贡献指南](CONTRIBUTING.md)和[行为准则](CODE_OF_CONDUCT.md)。在自己的 Fork 修改后，向 main 提交 Pull Request。维护者审核并决定是否合并，软件和模型清单分别发布。
+- 维护者可查看[软件发布说明](https://github.com/yuanxing-ai/AI-Archive/blob/main/PUBLISH.md)和[公共清单维护指南](https://github.com/yuanxing-ai/AI-Archive/blob/main/PUBLISH_CATALOG.md)。
 
-```powershell
-python -B -m unittest discover -s tests -p '*.py'
-```
+## 使用许可
 
-### 使用许可
+自 v1.0.1 起，AI Archive 原创软件采用 [GNU GPL 第 3 版（GPL-3.0-only）](LICENSE)。你可以使用、研究、修改和再分发。欢迎把改进提交给官方仓库，提交 PR 完全自愿。分发修改版时请标明修改及日期，按许可保留声明，并在分发二进制时按第 6 条提供对应源码。
 
-模型、工具和社区修改版各自适用上游许可。清单收录和优先级不代表获得商业使用或再分发授权。使用前请查看原作者条款，尤其注意声音、肖像和训练数据的使用权限。当前源码包未附开源许可证。公开可见不等于已授权自由修改或再分发。
+官方便携版的对应源码和构建脚本可在[同一版本的发布页](https://github.com/yuanxing-ai/AI-Archive/releases)下载，选择与程序版本一致的标签下的 Source code。请保留 [NOTICE](NOTICE)。
+
+模型权重、社区模型改版及第三方组件分别适用各自的许可。收录模型不会授予商用或再分发权限。详见[第三方组件声明](THIRD_PARTY_NOTICES.md)和[使用范围与责任说明](DISCLAIMER.md)。

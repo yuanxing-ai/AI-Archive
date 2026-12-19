@@ -1,0 +1,17 @@
+AI Archive
+Copyright (C) 2026 yuanxing-ai and AI Archive contributors
+SPDX-License-Identifier: GPL-3.0-only
+
+AI Archive is free software. You may redistribute and/or modify it under
+version 3 of the GNU General Public License as published by the Free
+Software Foundation. This program is provided without any warranty,
+including the implied warranties of merchantability and fitness for a
+particular purpose. See LICENSE for the complete terms.
+
+Project and corresponding source: https://github.com/yuanxing-ai/AI-Archive
+For an official build, choose its matching vX.Y.Z tag and Source code
+archive on the release page. Build instructions are in PUBLISH.md.
+Third-party components retain their own terms. See THIRD_PARTY_NOTICES.md.
+
+本项目由 yuanxing-ai 维护。软件许可仅适用于本项目有权授权的原创部分。
+第三方模型、工具和依赖各自遵循上游许可。详见 LICENSE 和 DISCLAIMER.md。

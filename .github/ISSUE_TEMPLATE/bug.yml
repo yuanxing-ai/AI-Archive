@@ -1,0 +1,28 @@
+name: 报告故障
+description: 反馈下载、校验、收藏管理或界面问题。
+title: "[故障] "
+body:
+  - type: markdown
+    attributes:
+      value: 此处公开可见。请隐藏个人路径、令牌、签名链接和账户信息。疑似安全漏洞请按 SECURITY.md 私下反馈。
+  - type: input
+    id: environment
+    attributes:
+      label: 软件版本、下载模式及 Windows 版本
+      placeholder: 例如 1.0.1、Domestic、Windows 11 x64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现
+      description: 请注明条目编号、操作步骤及出错阶段。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际表现
+      description: 可以贴脱敏的错误提示，请勿附完整日志或个人收藏记录。
+    validations:
+      required: true

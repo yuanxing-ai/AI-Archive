@@ -1,4 +1,4 @@
-﻿AI Archive 1.0.0    Windows 使用说明
+﻿AI Archive 1.0.1    Windows 使用说明
 
 启动
 完整解压后，两个版本都双击 Start.cmd。未附 EXE 时，需安装含 Tk 的 Python 3.9 或以上版本。

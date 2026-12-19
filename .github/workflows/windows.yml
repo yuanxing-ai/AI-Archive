@@ -125,7 +125,7 @@ jobs:
           [[ "$(releases)" == "[]" ]] || { echo 'Existing draft or published release. Review it manually.'; exit 1; }
           gh release create "$tag" "$all" "$domestic" "$sums" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft --title "AI Archive $VERSION" \
-            --notes "Windows x64 请选择一个包。All 优先魔搭，缺项可由 HF 补齐。Domestic 的主列表下载不访问 HF 官网。两版都可打开 Start.cmd。安装前请核对 SHA256SUMS.txt。完整更新说明见 CHANGELOG.md。"
+            --notes "Windows x64 请选择一个包。All 优先魔搭，缺项可由 HF 补齐。Domestic 的主列表下载不访问 HF 官网。两版都可打开 Start.cmd。安装前请核对 SHA256SUMS.txt。完整更新说明见 CHANGELOG.md。软件许可 GPL-3.0-only。[对应源码及构建脚本](https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$tag.zip)"
           info="$(releases)"
           jq -e 'length == 1 and .[0].draft and (.[0].assets | length == 3)' <<<"$info" >/dev/null
           for f in "$all" "$domestic" "$sums"; do
