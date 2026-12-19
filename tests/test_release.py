@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from tools import release as r
+from tools import build_windows, release as r
 
 
 class PackageTests(unittest.TestCase):
@@ -34,7 +34,19 @@ class PackageTests(unittest.TestCase):
             (inner / fname).write_bytes(original.read_bytes())
         for fname in ('AI-Archive.exe', 'Start.cmd', 'SHA256SUMS.txt', *r.DOCS):
             (win / fname).write_bytes(b'fixture')
+        (self.root / 'LICENSE.txt').write_bytes(b'PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2')
+        build_windows.append_runtime_license(win, self.root)
         return win
+
+    def test_reject_damaged_notices(self):
+        win = self.build()
+        for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
+            with self.subTest(name=name):
+                original = (win / name).read_bytes()
+                (win / name).write_bytes(b'')
+                with self.assertRaises(ValueError):
+                    r.package(self.root, self.repo)
+                (win / name).write_bytes(original)
 
     def test_tag(self):
         for tag in ('1.0.0', 'v1.0.1', 'v1.00.0', 'v1.0', 'v1.0.0-rc1',
@@ -85,7 +97,8 @@ class PackageTests(unittest.TestCase):
                 for f in ('update_ui.py', 'software_update.py', 'queue_store.py', 'version.py'):
                     prefix = '_internal/'
                     self.assertIn(p.stem + '/' + prefix + f, z.namelist())
-                self.assertIn(p.stem + '/CHANGELOG.md', z.namelist())
+                for doc in r.DOCS:
+                    self.assertIn(p.stem + '/' + doc, z.namelist())
                 self.assertEqual(z.read(p.stem+'/_internal/edition.txt').strip(),kind.encode())
                 checks=z.read(p.stem+'/SHA256SUMS.txt').decode().splitlines()
                 for line in checks:
