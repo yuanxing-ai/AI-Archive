@@ -1,0 +1,938 @@
+[
+ {
+  "id": 1,
+  "name": "Qwen3-4B",
+  "p": "P0",
+  "size": "2.5",
+  "note": "单个 GGUF，先验证下载环境和离线问答。",
+  "source": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
+  "files": [
+   [
+    "Models/Qwen3-4B/Qwen3-4B-Q4_K_M.gguf",
+    "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf",
+    "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+   ]
+  ],
+  "modelscope": [
+   "Qwen/Qwen3-4B-GGUF"
+  ],
+  "category": "轻量运行",
+  "reason": "仅下载 Q4_K_M。适合快速试用，训练另看 21 或 22。"
+ },
+ {
+  "id": 2,
+  "name": "Qwen4-35B-A3B",
+  "p": "P0",
+  "size": "114",
+  "note": "官方 BF16，测试长文档、图文和工具调用。",
+  "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "repos": [
+   [
+    "Qwen/Qwen4-35B-A3B",
+    "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+    "Models/Qwen4-35B-A3B"
+   ]
+  ],
+  "modelscope": [
+   "Qwen/Qwen4-35B-A3B"
+  ],
+  "allow_ms_manifest": true,
+  "shards": 33,
+  "category": "通用模型",
+  "reason": "33 个主分片。收藏原版，暂不重复收 FP8。运行前评估硬件。"
+ },
+ {
+  "id": 3,
+  "name": "Qwen3.8-27B",
+  "p": "P0",
+  "size": "55.6",
+  "note": "官方稠密模型，适合代码、中文任务与微调研究。",
+  "source": "https://huggingface.co/Qwen/Qwen3.8-27B/tree/main",
+  "repos": [
+   [
+    "Qwen/Qwen3.8-27B",
+    "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+    "Models/Qwen3.8-27B"
+   ]
+  ],
+  "modelscope": [
+   "Qwen/Qwen3.8-27B"
+  ],
+  "allow_ms_manifest": true,
+  "shards": 18,
+  "category": "通用模型",
+  "reason": "18 个主分片。可与 02 在同一任务上比较，下载后仍需运行框架。"
+ },
+ {
+  "id": 4,
+  "name": "DeepSeek-R1-0528-Qwen3-8B",
+  "p": "P0",
+  "size": "16.4",
+  "note": "R1 蒸馏版，保留小模型推理和微调样本。",
+  "source": "https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B/tree/6e8885a6ff5c1dc5201574c8fd700323f23c25fa",
+  "repos": [
+   [
+    "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+    "6e8885a6ff5c1dc5201574c8fd700323f23c25fa",
+    "Models/DeepSeek-R1-0528-Qwen3-8B"
+   ]
+  ],
+  "modelscope": [
+   "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B"
+  ],
+  "allow_ms_manifest": true,
+  "category": "轻量推理",
+  "reason": "基于 Qwen3 的 8B 蒸馏模型，和 23 的预训练底座用途不同。"
+ },
+ {
+  "id": 5,
+  "name": "AtomicChat · Qwen4 IQ2_XXS",
+  "p": "P3",
+  "size": "24.1",
+  "note": "第三方低比特改版。已有 02 时通常可以暂缓。",
+  "source": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/tree/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd",
+  "files": [
+   [
+    "Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf",
+    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf",
+    "826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae1597"
+   ],
+   [
+    "Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf",
+    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf",
+    "49b857ad091ade192fedea77effbb613853803ec78cfef2a021d0502106ad089"
+   ],
+   [
+    "Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf",
+    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf",
+    "3b7dcd443e382f838a2e39a8a20d499bee2adf2f1095d1e99e263975618fb1ae"
+   ],
+   [
+    "Models/AtomicChat-v6-IQ2_XXS/mmproj-Qwen4-35B-A3B-F16.gguf",
+    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/mmproj-Qwen4-35B-A3B-F16.gguf",
+    "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855"
+   ]
+  ],
+  "category": "实验版本",
+  "reason": "权重修改和量化均会影响表现。只取两个主分片、Repair LoRA 和 F16 视觉模块。不要整仓下载。"
+ },
+ {
+  "id": 6,
+  "name": "IndexTTS2",
+  "p": "P0",
+  "size": "5.9",
+  "note": "中文语音合成，适合对比情绪和停顿。",
+  "source": "https://huggingface.co/IndexTeam/IndexTTS-2/tree/740dcaff396282ffb241903d150ac011cd4b1ede",
+  "repos": [
+   [
+    "IndexTeam/IndexTTS-2",
+    "740dcaff396282ffb241903d150ac011cd4b1ede",
+    "Models/Audio/IndexTTS-2"
+   ]
+  ],
+  "modelscope": [
+   "IndexTeam/IndexTTS-2"
+  ],
+  "allow_ms_manifest": true,
+  "category": "配音",
+  "reason": "保留参考音频及参数。商用前查看模型协议。整仓下载不含完整推理环境。"
+ },
+ {
+  "id": 7,
+  "name": "VoxCPM2",
+  "p": "P0",
+  "size": "4.96",
+  "note": "对比语音自然度和长文朗读效果。",
+  "source": "https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd",
+  "repos": [
+   [
+    "openbmb/VoxCPM2",
+    "7936080b41163874f38610f46f438e2c0757f9fd",
+    "Models/Audio/VoxCPM2"
+   ]
+  ],
+  "modelscope": [
+   "OpenBMB/VoxCPM2"
+  ],
+  "allow_ms_manifest": true,
+  "category": "配音",
+  "reason": "用同一段稿件对比 06 和 07。试听后优先保留效果好的版本。"
+ },
+ {
+  "id": 8,
+  "name": "OmniVoice",
+  "p": "P1",
+  "size": "3.27",
+  "note": "先检查已有权重。预训练权重限非商用。",
+  "source": "https://huggingface.co/k2-fsa/OmniVoice/tree/3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+  "repos": [
+   [
+    "k2-fsa/OmniVoice",
+    "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+    "Models/Audio/OmniVoice"
+   ]
+  ],
+  "modelscope": [
+   "k2-fsa/OmniVoice"
+  ],
+  "category": "配音",
+  "reason": "代码和模型的许可不同。避免重复下载旧目录里的同一权重。"
+ },
+ {
+  "id": 9,
+  "name": "ComfyUI Windows",
+  "p": "P1",
+  "size": "1.37–1.90",
+  "note": "Windows 便携包，按目标显卡选择。",
+  "source": "https://github.com/Comfy-Org/ComfyUI/releases",
+  "gpu": {
+   "NVIDIA x64": [
+    "Tools/ComfyUI/v0.43.0/ComfyUI_windows_portable_nvidia.7z",
+    "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.43.0/ComfyUI_windows_portable_nvidia.7z",
+    "4928f88e6a8407c4574d4f7d92cfeba020d782edba4a076b7d107ecc98955e50"
+   ],
+   "AMD x64": [
+    "Tools/ComfyUI/v0.43.0/ComfyUI_windows_portable_amd.7z",
+    "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.43.0/ComfyUI_windows_portable_amd.7z",
+    "9a26c93ce43a6c277deff1d1a0fc69ca8e039430bad9b96134af560bb201e6cb"
+   ],
+   "Intel x64": [
+    "Tools/ComfyUI/v0.43.0/ComfyUI_windows_portable_intel.7z",
+    "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.43.0/ComfyUI_windows_portable_intel.7z",
+    "50dd4f7fd8b08c066f29d0b4f9464fbf63014b413b4c00cf81dbe10362aa593c"
+   ],
+   "NVIDIA ARM64": [
+    "Tools/ComfyUI/v0.43.0/ComfyUI_windows_portable_nvidia_arm64.7z",
+    "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.43.0/ComfyUI_windows_portable_nvidia_arm64.7z",
+    "d13bbbd8c747e31b8a3f652bf2c2343333b36d5969f79839b473432780e72d90"
+   ],
+   "NVIDIA x64 CU126": [
+    "Tools/ComfyUI/v0.43.0/ComfyUI_windows_portable_nvidia_cu126.7z",
+    "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.43.0/ComfyUI_windows_portable_nvidia_cu126.7z",
+    "691dcb5295e73594c6530ff7f3fca8dbe7dfb45114b951328c5dd3df0fff6c6b"
+   ]
+  },
+  "category": "运行工具",
+  "reason": "工具而非模型。只保留一个 v0.43.0 压缩包，解压需额外空间。"
+ },
+ {
+  "id": 10,
+  "name": "Wan 2.1 T2V 1.3B",
+  "p": "P1",
+  "size": "9.834",
+  "note": "轻量文生视频测试，需配合 09 和工作流。",
+  "source": "https://comfyanonymous.github.io/ComfyUI_examples/wan/",
+  "files": [
+   [
+    "Video/Wan2.1/models/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors",
+    "be531024cd9018cb5b48c40cfbb6a6191645b1c792eb8bf4f8c1c6e10f924dc5"
+   ],
+   [
+    "Video/Wan2.1/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+    "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"
+   ],
+   [
+    "Video/Wan2.1/models/vae/wan_2.1_vae.safetensors",
+    "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
+    "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"
+   ]
+  ],
+  "modelscope": [
+   "Comfy-Org/Wan-2.1"
+  ],
+  "category": "视频生成",
+  "reason": "仅取扩散模型、文本编码器和 VAE 三个文件，另保存工作流。"
+ },
+ {
+  "id": 11,
+  "name": "DeepSeek-V4.1-Flash-1017",
+  "p": "P2",
+  "size": "510",
+  "note": "约 510 GB，空间充足或有服务器计划时再下。",
+  "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/tree/08c8657f02291e11b6f6b63e0e16014f8e748518",
+  "repos": [
+   [
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "08c8657f02291e11b6f6b63e0e16014f8e748518",
+    "Models/DeepSeek-V4.1-Flash-1017"
+   ]
+  ],
+  "modelscope": [
+   "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  ],
+  "allow_ms_manifest": true,
+  "shards": 48,
+  "category": "大模型储备",
+  "reason": "48 个主分片。保留现有断点。优先验证可用的中小模型，新版有明显优势后再评估替换。"
+ },
+ {
+  "id": 12,
+  "name": "Faster-Whisper large-v3",
+  "p": "P0",
+  "size": "3.09",
+  "note": "音频转写和字幕，体积小且复用率高。",
+  "source": "https://huggingface.co/Systran/faster-whisper-large-v3/tree/main",
+  "repos": [
+   [
+    "Systran/faster-whisper-large-v3",
+    "main",
+    "Models/faster-whisper-large-v3"
+   ]
+  ],
+  "modelscope": [
+   "Systran/faster-whisper-large-v3"
+  ],
+  "category": "字幕",
+  "reason": "对应 Faster-Whisper 推理框架，保留同版本运行环境。"
+ },
+ {
+  "id": 13,
+  "name": "FlowHMR",
+  "p": "P1",
+  "size": "3.68",
+  "note": "适合健身动作采集。另需人体模型和运行依赖。",
+  "source": "https://huggingface.co/fafsaf1/flowhmr-0.46B/tree/main",
+  "repos": [
+   [
+    "fafsaf1/flowhmr-0.46B",
+    "main",
+    "Models/flowhmr-0.46B"
+   ]
+  ],
+  "modelscope": [
+   "fafsaf1/flowhmr-0.46B"
+  ],
+  "category": "视频动捕",
+  "reason": "仓库含 base 和 latest，下载主仓库不等于可直接运行。"
+ },
+ {
+  "id": 14,
+  "name": "混元 Hunyuan3D 2.1",
+  "p": "P1",
+  "size": "14.9",
+  "note": "适合三维道具和纹理制作。",
+  "source": "https://huggingface.co/tencent/Hunyuan3D-2.1/tree/main",
+  "repos": [
+   [
+    "tencent/Hunyuan3D-2.1",
+    "main",
+    "Models/Hunyuan3D-2.1"
+   ]
+  ],
+  "modelscope": [
+   "Tencent-Hunyuan/Hunyuan3D-2.1"
+  ],
+  "allow_ms_manifest": true,
+  "category": "3D 建模",
+  "reason": "按建模项目需要收藏，运行还要准备对应的代码和算力。"
+ },
+ {
+  "id": 15,
+  "name": "ACE-Step 1.5",
+  "p": "P2",
+  "size": "10.1",
+  "note": "有音乐生成任务时再下载。",
+  "source": "https://huggingface.co/ACE-Music/Ace-Step1.5/tree/main",
+  "repos": [
+   [
+    "ACE-Music/Ace-Step1.5",
+    "main",
+    "Models/Ace-Step1.5"
+   ]
+  ],
+  "modelscope": [
+   "ACE-Music/Ace-Step1.5"
+  ],
+  "category": "配乐",
+  "reason": "主仓库之外的依赖或其他权重需根据实际工作流补齐。"
+ },
+ {
+  "id": 16,
+  "name": "LivePortrait",
+  "p": "P2",
+  "size": "2.14",
+  "note": "有表情动画项目时再试用。",
+  "source": "https://huggingface.co/KlingTeam/LivePortrait/tree/main",
+  "repos": [
+   [
+    "KlingTeam/LivePortrait",
+    "main",
+    "Models/LivePortrait"
+   ]
+  ],
+  "modelscope": [
+   "KlingTeam/LivePortrait"
+  ],
+  "category": "人像驱动",
+  "reason": "先用短片验证效果，暂不重复收同类工具。"
+ },
+ {
+  "id": 17,
+  "name": "MinerU 2.5",
+  "p": "P1",
+  "size": "2.32",
+  "note": "提取 PDF 和扫描文档中的内容。",
+  "source": "https://huggingface.co/opendatalab/MinerU2.5-2509-1.2B/tree/main",
+  "repos": [
+   [
+    "opendatalab/MinerU2.5-2509-1.2B",
+    "main",
+    "Models/MinerU2.5-2509-1.2B"
+   ]
+  ],
+  "modelscope": [
+   "opendatalab/MinerU2.5-2509-1.2B"
+  ],
+  "category": "文档解析",
+  "reason": "此项为 1.2B 视觉模型，完整文档解析需要其他工具。"
+ },
+ {
+  "id": 18,
+  "name": "BGE-M3 + Reranker v2 M3",
+  "p": "P0",
+  "size": "6.88",
+  "note": "语义检索和重排，一次保存两个仓库。",
+  "source": "https://huggingface.co/BAAI/bge-m3/tree/main",
+  "repos": [
+   [
+    "BAAI/bge-m3",
+    "main",
+    "Models/bge-m3"
+   ],
+   [
+    "BAAI/bge-reranker-v2-m3",
+    "main",
+    "Models/bge-reranker-v2-m3"
+   ]
+  ],
+  "modelscope": [
+   "BAAI/bge-m3",
+   "BAAI/bge-reranker-v2-m3"
+  ],
+  "allow_ms_manifest": true,
+  "category": "知识库",
+  "reason": "BGE-M3 约 4.59 GB，重排模型约 2.29 GB。离线检索仍需索引和运行程序。"
+ },
+ {
+  "id": 19,
+  "name": "Real-ESRGAN + GFPGAN",
+  "p": "P2",
+  "size": "3",
+  "note": "有老照片或清晰度修复需求时再收。",
+  "source": "https://github.com/xinntao/Real-ESRGAN/releases",
+  "files": [
+   [
+    "Models/Restore/RealESRGAN_x4plus.pth",
+    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+    ""
+   ],
+   [
+    "Models/Restore/GFPGANv1.4.pth",
+    "https://github.com/TencentARC/GFPGAN/releases/download/v1.3.0/GFPGANv1.4.pth",
+    ""
+   ]
+  ],
+  "category": "图像修复",
+  "reason": "只取两个修复权重。3 GB 是预留值，下载前以实际文件大小为准。"
+ },
+ {
+  "id": 20,
+  "name": "InfiniteTalk",
+  "p": "P1",
+  "size": "25.32",
+  "note": "单人、多人原版及 ComfyUI 两种权重。",
+  "source": "https://huggingface.co/MeiGen-AI/InfiniteTalk/tree/main",
+  "repos": [
+   [
+    "MeiGen-AI/InfiniteTalk",
+    "main",
+    "Models/InfiniteTalk"
+   ]
+  ],
+  "modelscope": [
+   "MeiGen-AI/InfiniteTalk"
+  ],
+  "category": "数字人",
+  "reason": "默认精选 4 件，可加 FP8 或选完整仓库。推理另需底座、音频编码器和环境。",
+  "talk94": "core"
+ },
+ {
+  "id": 21,
+  "name": "Qwen3-4B-Base",
+  "size": "8.06",
+  "source": "https://huggingface.co/Qwen/Qwen3-4B-Base/tree/906bfd4b4dc7f14ee4320094d8b41684abff8539",
+  "repos": [
+   [
+    "Qwen/Qwen3-4B-Base",
+    "906bfd4b4dc7f14ee4320094d8b41684abff8539",
+    "Models/Training/Qwen3-4B-Base"
+   ]
+  ],
+  "optional": true,
+  "shards": 3,
+  "modelscope": [
+   "Qwen/Qwen3-4B-Base"
+  ],
+  "p": "P1",
+  "category": "训练备选",
+  "note": "轻量预训练底座，学习训练时优先考虑。",
+  "reason": "与 01 的量化问答模型不同。适合学习预训练和定制，不能替代完整训练工具链。"
+ },
+ {
+  "id": 22,
+  "name": "Qwen3-4B",
+  "size": "8.06",
+  "source": "https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c",
+  "repos": [
+   [
+    "Qwen/Qwen3-4B",
+    "1cfa9a7208912126459214e8b04321603b3df60c",
+    "Models/Training/Qwen3-4B"
+   ]
+  ],
+  "optional": true,
+  "shards": 3,
+  "modelscope": [
+   "Qwen/Qwen3-4B"
+  ],
+  "allow_ms_manifest": true,
+  "p": "P2",
+  "category": "训练备选",
+  "note": "官方后训练权重，想做指令微调时可选。",
+  "reason": "如目标是微调问答风格，优先考虑这项或 04。与 21 按目标选用，无须全收。"
+ },
+ {
+  "id": 23,
+  "name": "Qwen3-8B-Base",
+  "size": "16.4",
+  "source": "https://huggingface.co/Qwen/Qwen3-8B-Base/tree/49e3418fbbbca6ecbdf9608b4d22e5a407081db4",
+  "repos": [
+   [
+    "Qwen/Qwen3-8B-Base",
+    "49e3418fbbbca6ecbdf9608b4d22e5a407081db4",
+    "Models/Training/Qwen3-8B-Base"
+   ]
+  ],
+  "optional": true,
+  "shards": 5,
+  "modelscope": [
+   "Qwen/Qwen3-8B-Base"
+  ],
+  "p": "P2",
+  "category": "训练备选",
+  "note": "4B 实验达到瓶颈后再收 8B 底座。",
+  "reason": "与 04 同规模但训练阶段不同。需要独立准备训练数据和脚本。"
+ },
+ {
+  "id": 24,
+  "name": "Qwen3-14B-Base",
+  "size": "29.5",
+  "source": "https://huggingface.co/Qwen/Qwen3-14B-Base/tree/0b0bd3732e2c374d483664439ea334928b65f304",
+  "repos": [
+   [
+    "Qwen/Qwen3-14B-Base",
+    "0b0bd3732e2c374d483664439ea334928b65f304",
+    "Models/Training/Qwen3-14B-Base"
+   ]
+  ],
+  "optional": true,
+  "shards": 8,
+  "modelscope": [
+   "Qwen/Qwen3-14B-Base"
+  ],
+  "p": "P3",
+  "category": "训练备选",
+  "note": "14B 底座。尚无明确训练算力时暂缓。",
+  "reason": "只有需要更大规模的预训练底座时再下载。"
+ },
+ {
+  "id": 25,
+  "name": "OLMo-7B",
+  "size": "55.1",
+  "source": "https://huggingface.co/allenai/OLMo-7B/tree/0f605aa2bf7f9585bcedfa9b419326f15b453ddd",
+  "repos": [
+   [
+    "allenai/OLMo-7B",
+    "0f605aa2bf7f9585bcedfa9b419326f15b453ddd",
+    "Models/Training/OLMo-7B"
+   ]
+  ],
+  "optional": true,
+  "p": "P3",
+  "category": "训练备选",
+  "note": "研究早期开放训练流程时再收藏。",
+  "reason": "本仓库含两种权重格式。训练数据、训练代码和中间检查点需另外准备。"
+ },
+ {
+  "id": 26,
+  "name": "Huihui · Qwen3.5-4B",
+  "p": "P1",
+  "size": "9.77",
+  "note": "轻量微调版，先测中文、指令跟随与误拒答。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen3.5-4B-abliterated/tree/5581467dfd52bf338c782006a6cdce05c42594be",
+  "reason": "模型卡说明经过微调。适合低成本对照实验。含视觉投影文件，主权重为 Safetensors，不是手机即装的 GGUF 聊天包。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Qwen3.5-4B-abliterated",
+    "5581467dfd52bf338c782006a6cdce05c42594be",
+    "Models/Community/Huihui-Qwen3.5-4B-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Qwen3.5-4B-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "Qwen/Qwen3.5-4B"
+ },
+ {
+  "id": 27,
+  "name": "Huihui · Qwen3.5-9B",
+  "p": "P2",
+  "size": "19.3",
+  "note": "中等规模权重，4B 实测不足时再收。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen3.5-9B-abliterated/tree/05b9e7c9b978ba29bdb8f50a49c30e4b91183339",
+  "reason": "发布者标为 abliterated。保留未量化的中等规模样本，适合测试同一组问题下的事实准确度和拒答差异。已有 4B 时先观察。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Qwen3.5-9B-abliterated",
+    "05b9e7c9b978ba29bdb8f50a49c30e4b91183339",
+    "Models/Community/Huihui-Qwen3.5-9B-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Qwen3.5-9B-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "Qwen/Qwen3.5-9B"
+ },
+ {
+  "id": 28,
+  "name": "Huihui · Qwen3.8-27B",
+  "p": "P2",
+  "size": "55.6",
+  "note": "可和第 03 项对照，已有 05 时按需保存。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated/tree/739e3c5b89849f6c238ce1e5b70008612ae42cdd",
+  "reason": "发布者说明只修改部分层。适合与同底座的第 03 项做受控比较。文件较大，设备条件不明确时不急于下载。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Qwen3.8-27B-abliterated",
+    "739e3c5b89849f6c238ce1e5b70008612ae42cdd",
+    "Models/Community/Huihui-Qwen3.8-27B-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Qwen3.8-27B-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "Qwen/Qwen3.8-27B"
+ },
+ {
+  "id": 29,
+  "name": "Gemma 4 E4B IT · Huihui",
+  "p": "P1",
+  "size": "16.0",
+  "note": "多模态对照，补充非 Qwen 架构。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-abliterated/tree/03ce1f3a982b544afb03878ce80e7f042bcdc172",
+  "reason": "保留一套不同架构的多模态指令权重，可测试中文、图片理解和误拒答。尚未实测，运行需支持 Gemma 4 的环境。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-gemma-4-E4B-it-abliterated",
+    "03ce1f3a982b544afb03878ce80e7f042bcdc172",
+    "Models/Community/Huihui-gemma-4-E4B-it-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-gemma-4-E4B-it-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "google/gemma-4-E4B-it",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 30,
+  "name": "GPT-OSS 20B · Huihui v2",
+  "p": "P1",
+  "size": "13.8",
+  "note": "MXFP4 版，仅取根目录主模型与配套文件。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2/tree/79f64a520a4a0275f639c1a47d9a5614a8a54477",
+  "reason": "从 Huihui BF16 改版 v2 量化而来，适合作为另一种推理架构的样本。需支持 MXFP4 和相应聊天模板。排除 GGUF 子目录，避免重复收藏。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2",
+    "79f64a520a4a0275f639c1a47d9a5614a8a54477",
+    "Models/Community/Huihui-gpt-oss-20b-mxfp4-abliterated-v2"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "openai/gpt-oss-20b",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 31,
+  "name": "DeepSeek R1 0528 · 8B Heretic",
+  "p": "P2",
+  "size": "16.4",
+  "note": "对应第 04 项的社区改版，沿用 Qwen3 架构。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic/tree/1c8748bd04de1387f729faabe4daeec5e3ae11ae",
+  "reason": "发布者自测 100 条中拒答 60 条，原版 88 条。可同第 04 项测误拒答与编造。它是 Qwen3 蒸馏版，不能替代大模型。",
+  "repos": [
+   [
+    "jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic",
+    "1c8748bd04de1387f729faabe4daeec5e3ae11ae",
+    "Models/Community/DeepSeek-R1-0528-Qwen3-8B-heretic"
+   ]
+  ],
+  "modelscope": [
+   "jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "MIT",
+  "base_model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 32,
+  "name": "Dolphin 2.9.3 · Mistral Nemo 12B",
+  "p": "P2",
+  "size": "24.5",
+  "note": "Dolphin 系列微调样本，适合跨训练方法对照。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/dphn/dolphin-2.9.3-mistral-nemo-12b/tree/f83d54d13af34792b73881f948a3d0252309191e",
+  "reason": "发布者说明通过微调数据选择改变回答倾向。与直接修改权重的版本对比有价值。保留历史样本时再下载，使用 ChatML 模板。",
+  "repos": [
+   [
+    "dphn/dolphin-2.9.3-mistral-nemo-12b",
+    "f83d54d13af34792b73881f948a3d0252309191e",
+    "Models/Community/dolphin-2.9.3-mistral-nemo-12b"
+   ]
+  ],
+  "modelscope": [
+   "dphn/dolphin-2.9.3-mistral-nemo-12b"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "mistralai/Mistral-Nemo-Base-2407",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 33,
+  "name": "Llama 3.1 8B · mlabonne",
+  "p": "P2",
+  "size": "16.1",
+  "note": "Llama 社区改版，有公开评估记录。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated/tree/368c8ed94ce4c986e7b9ca5c159651ef753908ce",
+  "reason": "适合在 8B 档做英文和跨架构比较。沿用 Llama 3.1 社区许可，转发、商用前请核对相应许可与使用规则。",
+  "repos": [
+   [
+    "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated",
+    "368c8ed94ce4c986e7b9ca5c159651ef753908ce",
+    "Models/Community/Meta-Llama-3.1-8B-Instruct-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Llama 3.1 Community",
+  "base_model": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 34,
+  "name": "Mistral Small 3.2 · 24B Huihui",
+  "p": "P3",
+  "size": "48.0",
+  "note": "大档对照，已有 Dolphin 或 27B 时先暂缓。",
+  "category": "社区改版",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated/tree/7526a40541895942da4ad7b61611443b94f7c842",
+  "reason": "提供更大参数规模的 Mistral 指令模型对照。优先在较小版本上验证用途，确有 24B 测试需要时再收。",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated",
+    "7526a40541895942da4ad7b61611443b94f7c842",
+    "Models/Community/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated"
+  ],
+  "allow_ms_manifest": false,
+  "community": true,
+  "license": "Apache-2.0",
+  "base_model": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+  "weight_scope": "root-safetensors"
+ },
+ {
+  "id": 35,
+  "name": "Qwen4 35B A3B · Heretic v3",
+  "p": "P1",
+  "size": "37.14",
+  "category": "社区改版",
+  "note": "UD-Q4_K_XL 双片 + BF16 视觉件",
+  "reason": "两片约 36.24 GB，另含约 0.90 GB 视觉组件。与 05 的量化和改造方式不同。已有 05 可先试用再决定。",
+  "source": "https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF/tree/a31d2884817f3a887bf3df014d9ac4106a287b18",
+  "repos": [
+   [
+    "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF",
+    "a31d2884817f3a887bf3df014d9ac4106a287b18",
+    "Models/Community/Qwen4-Heretic-v3-UD-Q4_K_XL"
+   ]
+  ],
+  "modelscope": [
+   "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF"
+  ],
+  "community": true,
+  "allow_ms_manifest": false,
+  "license": "apache-2.0",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "focus93": true,
+  "keep_names": [
+   "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q4_K_XL-00001-of-00002.gguf",
+   "Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q4_K_XL-00002-of-00002.gguf",
+   "mmproj-Qwen4-35B-A3B-BF16.gguf"
+  ],
+  "waiting": false
+ },
+ {
+  "id": 36,
+  "name": "Qwen3.5 9B · DeepSeek V4 Pro 蒸馏 Heretic",
+  "p": "P1",
+  "size": "6.70",
+  "category": "社区改版",
+  "note": "Q4_K_M + BF16 视觉件",
+  "reason": "Qwen 9B 蒸馏模型。主权重约 5.78 GB，视觉件约 0.92 GB。与完整 DeepSeek 仓库分开。",
+  "source": "https://huggingface.co/yan2026/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF/tree/9ebe4b34cc52fa877309ae11764dcf72e1e5f088",
+  "repos": [
+   [
+    "yan2026/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF",
+    "9ebe4b34cc52fa877309ae11764dcf72e1e5f088",
+    "Models/Community/DSV4Pro-Qwen35-9B-Heretic-Q4_K_M"
+   ]
+  ],
+  "modelscope": [
+   "yan2026/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF"
+  ],
+  "community": true,
+  "allow_ms_manifest": false,
+  "license": "apache-2.0",
+  "base_model": "xtools-at/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic",
+  "focus93": true,
+  "keep_names": [
+   "DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-Q4_K_M.gguf",
+   "mmproj-DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-BF16.gguf"
+  ],
+  "waiting": false
+ },
+ {
+  "id": 37,
+  "name": "Qwen3.8 9B · Abliterated 25",
+  "p": "P2",
+  "size": "5.63",
+  "category": "社区改版",
+  "note": "Q4_K_M 单文件 · 社区蒸馏分支",
+  "reason": "基于 empero-ai 的社区 9B 分支，适合低占用文本试用。不能据名称推断实际拒答率。",
+  "source": "https://huggingface.co/MegaPanchamZ/Qwen3.8-9B-abliterated-25-GGUF/tree/d9d405a43b737272a5da6a573e8af7a0eaa20a72",
+  "repos": [
+   [
+    "MegaPanchamZ/Qwen3.8-9B-abliterated-25-GGUF",
+    "d9d405a43b737272a5da6a573e8af7a0eaa20a72",
+    "Models/Community/Qwen38-9B-Abliterated25-Q4_K_M"
+   ]
+  ],
+  "modelscope": [
+   "MegaPanchamZ/Qwen3.8-9B-abliterated-25-GGUF"
+  ],
+  "community": true,
+  "allow_ms_manifest": false,
+  "license": "见发布页",
+  "base_model": "MegaPanchamZ/Qwen3.8-9B-abliterated-25",
+  "focus93": true,
+  "keep_names": [
+   "Qwen3.8-9B-abliterated-25.Q4_K_M.gguf"
+  ],
+  "waiting": false
+ },
+ {
+  "id": 38,
+  "name": "Huihui Qwen4 35B · 普通降拒答版",
+  "p": "P2",
+  "size": "36.10",
+  "category": "社区改版",
+  "note": "普通版 · UD-Q4_K_M 双片 + BF16 视觉件",
+  "reason": "直接基于 Qwen4 的普通社区降拒答改版。仅保存 unsloth 目录中的指定规格，中文优化版单列在 39。",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
+    "cd4a6a66a2fa23be677e1fca1a415361aa894ecb",
+    "Models/Community/Huihui-Qwen4-UD-Q4_K_M"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF"
+  ],
+  "community": true,
+  "allow_ms_manifest": false,
+  "license": "apache-2.0",
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "focus93": true,
+  "keep_names": [
+   "unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+   "unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+   "unsloth/mmproj-BF16.gguf"
+  ],
+  "waiting": false
+ },
+ {
+  "id": 39,
+  "name": "Huihui Qwen4 35B · 中文优化降拒答版",
+  "p": "P0",
+  "size": "0",
+  "category": "社区改版",
+  "note": "ZhStyle + MLFix · 跟踪首发，优先 Q4_K_M",
+  "reason": "追踪本仓库完整主权重。只有说明文件、视觉投影或部分分片时保留等待状态。首次发布后在「权重跟踪」中核对，再确认另存。未匹配指定格式时仅提醒。",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/4fe9daf83b3aaf47d6ad9e12ee013b52c72c5bbd",
+  "repos": [
+   [
+    "huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF",
+    "4fe9daf83b3aaf47d6ad9e12ee013b52c72c5bbd",
+    "Models/Community/Huihui-Qwen4-ZhStyle-MLFix-Q4_K_M"
+   ]
+  ],
+  "modelscope": [
+   "huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF"
+  ],
+  "community": true,
+  "allow_ms_manifest": false,
+  "license": "见发布页",
+  "base_model": "huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged",
+  "focus93": true,
+  "keep_names": [],
+  "waiting": true
+ }
+]

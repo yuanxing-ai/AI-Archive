@@ -1,0 +1,21 @@
+﻿AtomicChat / Qwen4-35B-A3B-Uncensored-GGUF
+第三方 v6，AD-IQ2_XXS，约 24.1 GB
+固定版本 https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/tree/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd
+
+Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf
+SHA-256  826c0e808837462bef133e96af5e3d32d36ad73d2b55aa73287af796e2ae1597
+https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf
+
+Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf
+SHA-256  49b857ad091ade192fedea77effbb613853803ec78cfef2a021d0502106ad089
+https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf
+
+Models/AtomicChat-v6-IQ2_XXS/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf
+SHA-256  3b7dcd443e382f838a2e39a8a20d499bee2adf2f1095d1e99e263975618fb1ae
+https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf
+
+Models/AtomicChat-v6-IQ2_XXS/mmproj-Qwen4-35B-A3B-F16.gguf
+SHA-256  2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855
+https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/mmproj-Qwen4-35B-A3B-F16.gguf
+
+以上四个文件对应主列表第 05 项。两份模型分片应在同一目录，Repair LoRA 和视觉模块为配套文件。版本名不保证无条件回答或效果稳定。

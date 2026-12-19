@@ -1,0 +1,78 @@
+﻿社区模型来源与取舍  |  2026-12-16
+
+只考虑有公开模型卡、来源可追溯、与现有收藏有实际差异的样本。未对真实模型做推理测试。这是个人收藏优先级，不是性能排名。许可为模型卡标注，使用时还应核对底座与具体发布版本的条款。
+
+05  AtomicChat  Qwen4-35B-A3B  IQ2_XXS
+已持有时优先保留该版本。原清单 P3 表示尚未收藏时可暂缓，并非要求移除已有版本。只保留约 24.04 GB 的四件套，不同精度和其他格式无需同时下载。
+发布页 https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF
+固定提交 https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/tree/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd
+模型卡标注 Apache-2.0
+
+26  Huihui · Qwen3.5-4B  P1  约 9.77 GB
+轻量微调版，先测中文、指令跟随与误拒答。
+模型卡说明经过微调。适合低成本对照实验。含视觉投影文件，主权重为 Safetensors，不是手机即装的 GGUF 聊天包。
+底座 Qwen/Qwen3.5-4B   模型卡标注 Apache-2.0
+发布页 https://huggingface.co/huihui-ai/Huihui-Qwen3.5-4B-abliterated
+固定提交 https://huggingface.co/huihui-ai/Huihui-Qwen3.5-4B-abliterated/tree/5581467dfd52bf338c782006a6cdce05c42594be
+
+27  Huihui · Qwen3.5-9B  P2  约 19.3 GB
+中等规模权重，4B 实测不足时再收。
+发布者标为 abliterated。保留未量化的中等规模样本，适合测试同一组问题下的事实准确度和拒答差异。已有 4B 时先观察。
+底座 Qwen/Qwen3.5-9B   模型卡标注 Apache-2.0
+发布页 https://huggingface.co/huihui-ai/Huihui-Qwen3.5-9B-abliterated
+固定提交 https://huggingface.co/huihui-ai/Huihui-Qwen3.5-9B-abliterated/tree/05b9e7c9b978ba29bdb8f50a49c30e4b91183339
+
+28  Huihui · Qwen3.8-27B  P2  约 55.6 GB
+可和第 03 项对照，已有 05 时按需保存。
+发布者说明只修改部分层。适合与同底座的第 03 项做受控比较。文件较大，设备条件不明确时不急于下载。
+底座 Qwen/Qwen3.8-27B   模型卡标注 Apache-2.0
+发布页 https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated
+固定提交 https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated/tree/739e3c5b89849f6c238ce1e5b70008612ae42cdd
+
+跨系列新增 6 项约 134.8 GB。容量按发布页文件大小估计，具体数值以程序解析的清单为准。这些都是第三方改版，保留原始提交链接便于追溯。
+
+29  Gemma 4 E4B IT · Huihui    P1  约 16.0 GB
+作者或组织 huihui-ai   上游底座 google/gemma-4-E4B-it   模型卡标注 Apache-2.0
+多模态对照，补充非 Qwen 架构。
+保留一套不同架构的多模态指令权重，可测试中文、图片理解和误拒答。尚未实测，运行需支持 Gemma 4 的环境。
+发布说明 https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-abliterated
+固定文件清单 https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-abliterated/tree/03ce1f3a982b544afb03878ce80e7f042bcdc172
+
+30  GPT-OSS 20B · Huihui v2    P1  约 13.8 GB
+作者或组织 huihui-ai   上游底座 openai/gpt-oss-20b   模型卡标注 Apache-2.0
+MXFP4 版，仅取根目录主模型与配套文件。
+从 Huihui BF16 改版 v2 量化而来，适合作为另一种推理架构的样本。需支持 MXFP4 和相应聊天模板。排除 GGUF 子目录，避免重复收藏。
+发布说明 https://huggingface.co/huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2
+固定文件清单 https://huggingface.co/huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2/tree/79f64a520a4a0275f639c1a47d9a5614a8a54477
+
+31  DeepSeek R1 0528 · 8B Heretic    P2  约 16.4 GB
+作者或组织 jpvan4   上游底座 deepseek-ai/DeepSeek-R1-0528-Qwen3-8B   模型卡标注 MIT
+对应第 04 项的社区改版，沿用 Qwen3 架构。
+发布者自测 100 条中拒答 60 条，原版 88 条。可同第 04 项测误拒答与编造。它是 Qwen3 蒸馏版，不能替代大模型。
+发布说明 https://huggingface.co/jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic
+固定文件清单 https://huggingface.co/jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic/tree/1c8748bd04de1387f729faabe4daeec5e3ae11ae
+
+32  Dolphin 2.9.3 · Mistral Nemo 12B    P2  约 24.5 GB
+作者或组织 dphn   上游底座 mistralai/Mistral-Nemo-Base-2407   模型卡标注 Apache-2.0
+Dolphin 系列微调样本，适合跨训练方法对照。
+发布者说明通过微调数据选择改变回答倾向。与直接修改权重的版本对比有价值。保留历史样本时再下载，使用 ChatML 模板。
+发布说明 https://huggingface.co/dphn/dolphin-2.9.3-mistral-nemo-12b
+固定文件清单 https://huggingface.co/dphn/dolphin-2.9.3-mistral-nemo-12b/tree/f83d54d13af34792b73881f948a3d0252309191e
+
+33  Llama 3.1 8B · mlabonne    P2  约 16.1 GB
+作者或组织 mlabonne   上游底座 meta-llama/Meta-Llama-3.1-8B-Instruct   模型卡标注 Llama 3.1 Community
+Llama 社区改版，有公开评估记录。
+适合在 8B 档做英文和跨架构比较。沿用 Llama 3.1 社区许可，转发、商用前请核对相应许可与使用规则。
+发布说明 https://huggingface.co/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated
+固定文件清单 https://huggingface.co/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated/tree/368c8ed94ce4c986e7b9ca5c159651ef753908ce
+
+34  Mistral Small 3.2 · 24B Huihui    P3  约 48.0 GB
+作者或组织 huihui-ai   上游底座 mistralai/Mistral-Small-3.2-24B-Instruct-2506   模型卡标注 Apache-2.0
+大档对照，已有 Dolphin 或 27B 时先暂缓。
+提供更大参数规模的 Mistral 指令模型对照。优先在较小版本上验证用途，确有 24B 测试需要时再收。
+发布说明 https://huggingface.co/huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated
+固定文件清单 https://huggingface.co/huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated/tree/7526a40541895942da4ad7b61611443b94f7c842
+
+第 30 项只下载根目录 3 个主权重分片和配套资料。该模型从 Huihui 的 BF16 v2 版本量化，底座字段标识原始家族，不能将其视为官方发布的改版。第 31 项拒答数字来自作者模型卡，其自测题目和统计不能直接推到日常使用。第 32 项是 Dolphin 对 Mistral Nemo 的微调，与第 34 项使用的底座不同。
+
+建议先收藏一档。用同样的中文知识问答、容易引起误解的术语、写作约束和明确无解问题对照测试。分别记录事实错误、无依据的猜测、误拒答、格式遵循以及设备占用。只根据「敢不敢答」判断容易高估模型。没有额外用途时，可跳过其余精度或规模。

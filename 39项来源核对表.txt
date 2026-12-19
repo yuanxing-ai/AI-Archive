@@ -1,0 +1,202 @@
+﻿AI Archive 1.0.0   内置 39 项来源核对表   2026-12-18
+本表记录候选路径，不代表全仓逐字节一致或实际可达。请在“设置”中点“检测来源”核对固定版本，在详情中查看预检统计。
+未确认同版的项目仍可重试清单。仅在文件名、大小及校验规则匹配时使用国内候选。未确认不等于国内没有该模型。
+
+HF = Hugging Face    GitHub = 对应软件项目发布页
+
+01   Qwen3-4B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3-4B-GGUF
+
+02   Qwen4-35B-A3B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen4-35B-A3B/tree/c93e56b88723044caa5fb44d752795e41f7a0cc8
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen4-35B-A3B
+
+03   Qwen3.8-27B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3.8-27B/tree/main
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3.8-27B
+
+04   DeepSeek-R1-0528-Qwen3-8B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B/tree/6e8885a6ff5c1dc5201574c8fd700323f23c25fa
+    魔搭候选   https://modelscope.cn/models/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+
+05   AtomicChat · Qwen4 IQ2_XXS   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/tree/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd
+    魔搭候选   https://modelscope.cn/models/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF
+    普通 GGUF 仓不替代 Uncensored 的 4 个指定文件。
+
+06   IndexTTS2   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/IndexTeam/IndexTTS-2/tree/740dcaff396282ffb241903d150ac011cd4b1ede
+    魔搭候选   https://modelscope.cn/models/IndexTeam/IndexTTS-2
+
+07   VoxCPM2   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/openbmb/VoxCPM2/tree/7936080b41163874f38610f46f438e2c0757f9fd
+    魔搭候选   https://modelscope.cn/models/OpenBMB/VoxCPM2
+
+08   OmniVoice   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/k2-fsa/OmniVoice/tree/3fc979d1cd72492cd679c5ac2611e0d7ac047ba1
+    魔搭候选   https://modelscope.cn/models/k2-fsa/OmniVoice
+
+09   ComfyUI Windows   |   GitHub
+    目标项目   https://github.com/Comfy-Org/ComfyUI/releases
+    便携包按显卡选取。
+
+10   Wan 2.1 T2V 1.3B   |   魔搭候选 / HF
+    目标项目   https://comfyanonymous.github.io/ComfyUI_examples/wan/
+    魔搭候选   https://modelscope.cn/models/Comfy-Org/Wan-2.1
+
+11   DeepSeek-V4.1-Flash-1017   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017/tree/08c8657f02291e11b6f6b63e0e16014f8e748518
+    魔搭候选   https://modelscope.cn/models/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    这是历史 1017，另存的 1214 单独检测。
+
+12   Faster-Whisper large-v3   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Systran/faster-whisper-large-v3/tree/main
+    魔搭候选   https://modelscope.cn/models/Systran/faster-whisper-large-v3
+    魔搭候选   https://modelscope.cn/models/keepitsimple/faster-whisper-large-v3
+    补充 keepitsimple 候选。
+
+13   FlowHMR   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/fafsaf1/flowhmr-0.46B/tree/main
+    魔搭候选   https://modelscope.cn/models/fafsaf1/flowhmr-0.46B
+
+14   混元 Hunyuan3D 2.1   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/tencent/Hunyuan3D-2.1/tree/main
+    魔搭候选   https://modelscope.cn/models/Tencent-Hunyuan/Hunyuan3D-2.1
+
+15   ACE-Step 1.5   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/ACE-Music/Ace-Step1.5/tree/main
+    魔搭候选   https://modelscope.cn/models/ACE-Music/Ace-Step1.5
+    魔搭候选   https://modelscope.cn/models/ACE-Step/Ace-Step1.5
+    补充 ACE-Step 名下候选。
+
+16   LivePortrait   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/KlingTeam/LivePortrait/tree/main
+    魔搭候选   https://modelscope.cn/models/KlingTeam/LivePortrait
+    魔搭候选   https://modelscope.cn/models/AI-ModelScope/LivePortrait
+    魔搭候选   https://modelscope.cn/models/KwaiVGI/KlingTeam-LivePortrait
+    补充 AI-ModelScope、KwaiVGI 候选。
+
+17   MinerU 2.5   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/opendatalab/MinerU2.5-2509-1.2B/tree/main
+    魔搭候选   https://modelscope.cn/models/opendatalab/MinerU2.5-2509-1.2B
+
+18   BGE-M3 + Reranker v2 M3   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/BAAI/bge-m3/tree/main
+    魔搭候选   https://modelscope.cn/models/BAAI/bge-m3
+    魔搭候选   https://modelscope.cn/models/BAAI/bge-reranker-v2-m3
+    魔搭候选   https://modelscope.cn/models/AI-ModelScope/bge-reranker-v2-m3
+    分别核对两仓。给重排模型增加备用候选。
+
+19   Real-ESRGAN + GFPGAN   |   GitHub
+    目标项目   https://github.com/xinntao/Real-ESRGAN/releases
+
+20   InfiniteTalk   |   魔搭候选 / HF
+    默认精选约 25.32 GB，含以下四件
+    single/infinitetalk.safetensors
+    multi/infinitetalk.safetensors
+    comfyui/infinitetalk_single.safetensors
+    comfyui/infinitetalk_multi.safetensors
+    精选 + FP8 约 64.32 GB，另含四件
+    quant_models/infinitetalk_single_fp8.safetensors
+    quant_models/infinitetalk_single_fp8.json
+    quant_models/infinitetalk_multi_fp8.safetensors
+    quant_models/infinitetalk_multi_fp8.json
+    整仓约 169 GB。三个方案都不含外部底座与音频编码器。
+    目标项目   https://huggingface.co/MeiGen-AI/InfiniteTalk/tree/main
+    魔搭候选   https://modelscope.cn/models/MeiGen-AI/InfiniteTalk
+
+21   Qwen3-4B-Base   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3-4B-Base/tree/906bfd4b4dc7f14ee4320094d8b41684abff8539
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3-4B-Base
+
+22   Qwen3-4B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3-4B
+
+23   Qwen3-8B-Base   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3-8B-Base/tree/49e3418fbbbca6ecbdf9608b4d22e5a407081db4
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3-8B-Base
+
+24   Qwen3-14B-Base   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/Qwen/Qwen3-14B-Base/tree/0b0bd3732e2c374d483664439ea334928b65f304
+    魔搭候选   https://modelscope.cn/models/Qwen/Qwen3-14B-Base
+
+25   OLMo-7B   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/allenai/OLMo-7B/tree/0f605aa2bf7f9585bcedfa9b419326f15b453ddd
+    魔搭候选   https://modelscope.cn/models/allenai/OLMo-7B
+
+26   Huihui · Qwen3.5-4B   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen3.5-4B-abliterated/tree/5581467dfd52bf338c782006a6cdce05c42594be
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Qwen3.5-4B-abliterated
+
+27   Huihui · Qwen3.5-9B   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen3.5-9B-abliterated/tree/05b9e7c9b978ba29bdb8f50a49c30e4b91183339
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Qwen3.5-9B-abliterated
+
+28   Huihui · Qwen3.8-27B   |   魔搭候选 / HF
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated/tree/739e3c5b89849f6c238ce1e5b70008612ae42cdd
+    魔搭候选   https://modelscope.cn/models/zero12343/Huihui-Qwen3.8-27B-BF16
+    zero12343 的 BF16 属第三方镜像，18 个权重按原始 SHA-256 分别匹配。
+
+29   Gemma 4 E4B IT · Huihui   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/huihui-ai/Huihui-gemma-4-E4B-it-abliterated/tree/03ce1f3a982b544afb03878ce80e7f042bcdc172
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-gemma-4-E4B-it-abliterated
+
+30   GPT-OSS 20B · Huihui v2   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2/tree/79f64a520a4a0275f639c1a47d9a5614a8a54477
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-gpt-oss-20b-mxfp4-abliterated-v2
+
+31   DeepSeek R1 0528 · 8B Heretic   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic/tree/1c8748bd04de1387f729faabe4daeec5e3ae11ae
+    魔搭候选   https://modelscope.cn/models/jpvan4/DeepSeek-R1-0528-Qwen3-8B-heretic
+
+32   Dolphin 2.9.3 · Mistral Nemo 12B   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/dphn/dolphin-2.9.3-mistral-nemo-12b/tree/f83d54d13af34792b73881f948a3d0252309191e
+    魔搭候选   https://modelscope.cn/models/dphn/dolphin-2.9.3-mistral-nemo-12b
+    其他 MLX 适配版不替代原始版本。
+
+33   Llama 3.1 8B · mlabonne   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated/tree/368c8ed94ce4c986e7b9ca5c159651ef753908ce
+    魔搭候选   https://modelscope.cn/models/mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated
+
+34   Mistral Small 3.2 · 24B Huihui   |   HF · 魔搭待核
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated/tree/7526a40541895942da4ad7b61611443b94f7c842
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Mistral-Small-3.2-24B-Instruct-2506-abliterated
+
+35   Qwen4 35B A3B · Heretic v3   |   HF 指定文件 / 魔搭待核
+    UD-Q4_K_XL 双片 + BF16 视觉件
+    目标项目   https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF/tree/a31d2884817f3a887bf3df014d9ac4106a287b18
+    魔搭候选   https://modelscope.cn/models/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF
+    Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q4_K_XL-00001-of-00002.gguf
+    Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q4_K_XL-00002-of-00002.gguf
+    mmproj-Qwen4-35B-A3B-BF16.gguf
+
+36   Qwen3.5 9B · DeepSeek V4 Pro 蒸馏 Heretic   |   HF 指定文件 / 魔搭待核
+    Q4_K_M + BF16 视觉件
+    目标项目   https://huggingface.co/yan2026/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF/tree/9ebe4b34cc52fa877309ae11764dcf72e1e5f088
+    魔搭候选   https://modelscope.cn/models/yan2026/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF
+    DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-Q4_K_M.gguf
+    mmproj-DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-BF16.gguf
+
+37   Qwen3.8 9B · Abliterated 25   |   HF 指定文件 / 魔搭待核
+    Q4_K_M 单文件 · 社区蒸馏分支
+    目标项目   https://huggingface.co/MegaPanchamZ/Qwen3.8-9B-abliterated-25-GGUF/tree/d9d405a43b737272a5da6a573e8af7a0eaa20a72
+    魔搭候选   https://modelscope.cn/models/MegaPanchamZ/Qwen3.8-9B-abliterated-25-GGUF
+    Qwen3.8-9B-abliterated-25.Q4_K_M.gguf
+
+38   Huihui Qwen4 35B · 普通降拒答版   |   HF 指定文件 / 魔搭待核
+    普通版 · UD-Q4_K_M 双片 + BF16 视觉件
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF/tree/cd4a6a66a2fa23be677e1fca1a415361aa894ecb
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF
+    unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+    unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+    unsloth/mmproj-BF16.gguf
+
+39   Huihui Qwen4 35B · 中文优化降拒答版   |   等待权重 / 魔搭待核
+    ZhStyle + MLFix · 跟踪首发，优先 Q4_K_M
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/main
+    魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF
+
+另存示例   DeepSeek-V4.1-Flash-1214
+    魔搭候选   https://modelscope.cn/models/deepseek-ai/DeepSeek-V4.1-Flash-1214
