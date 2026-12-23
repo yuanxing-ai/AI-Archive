@@ -31,7 +31,8 @@ def pack(job):
     d=job.item
     alt=d.get('edition')
     record=job.record
-    return dict(tag=job.tag, pin=[s[1] for s in d['repos']] if alt else [],
+    extra_state={'checked':d['checked']} if d.get('checked') and not alt else {}
+    return dict(**extra_state,tag=job.tag, pin=[s[1] for s in d['repos']] if alt else [],
                 extra=d['repos'][0][0] if d['id']==0 else '',
                 talk=d.get('talk94',''), extend=d.get('extend94',''),
                 gpu=job.gpu if 'gpu' in d and not record else '',
@@ -53,6 +54,9 @@ def unpack(row,folder):
     if '-v' in tag:
         if not isinstance(row['pin'],list):raise e.Invalid('版本无效。')
         d=inv.edition(d,row['pin'])
+    elif 'checked' in row:
+        import track93
+        d=track93.resolve(d,row['checked'])
     elif d.get('waiting'):raise e.Invalid('该项目仅跟踪发布。')
     record=row['record']
     if not isinstance(record,str) or record and not re.fullmatch(re.escape(tag)+r'-\d+\.json',record):

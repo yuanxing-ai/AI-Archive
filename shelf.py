@@ -79,7 +79,7 @@ class Row:
     def subtitle(self):
         if self.linked:return '另有清单推荐版本 · 点详情查看'
         if self.public:return ('推荐另存 · ' if self.offered else '公共建议 · ')+self.public['advice']
-        if self.extra and self.state=='记录异常':return '请在「收藏管理」检查版本记录'
+        if self.extra and self.state=='记录异常':return '点「查看问题」检查版本记录'
         if self.d.get('extend94'):return '补充到所选方案 · 复用原收藏'
         if self.x and self.x.rows:
             note='%d/%d 文件  ·  %s'%(self.x.count,len(self.x.rows),self.x.policy)
@@ -145,7 +145,7 @@ class Row:
 def rows(items,choices,active=None,live=None):
     hidden=hidden_tags(items,choices,active)
     source={'%02d'%d['id']:d for d in e.CAT}
-    source.update({k:x.d for k,x in items.items() if '-v' in k})
+    source.update({k:x.d for k,x in items.items() if '-v' in k or x.d.get('checked')})
     if live and live.get('edition')==active:source[active]=live
     out=[Row(k,d,items.get(k),k in hidden,k==active) for k,d in source.items()]
     def order(row):

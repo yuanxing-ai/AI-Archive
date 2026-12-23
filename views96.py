@@ -7,7 +7,6 @@ from tkinter import ttk, messagebox
 
 import engine
 import inventory
-import queue95
 import shelf
 from monitor import size_text
 
@@ -80,6 +79,7 @@ def build_settings(a):
     a.center=action(bar,'离线保障中心',a.offline)
     bar=line(group('本地记录与任务'))
     action(bar,'刷新本地记录',a.inspect)
+    action(bar,'已隐藏',a.hidden_view)
     action(bar,'已取消',a.cancelled)
     a.update_btn=action(bar,'软件更新',a.updates.show)
     bottom=tk.Frame(w,bg=BG)
@@ -112,128 +112,6 @@ def open_item(parent,x):
         else:messagebox.showinfo('模型目录','\n'.join(map(str,paths)),parent=parent)
     except (OSError,ValueError,engine.Invalid) as exc:
         messagebox.showerror('无法打开模型目录',str(exc),parent=parent)
-
-class Collection:
-    def __init__(self,owner):
-        self.owner=owner
-        self.root=owner.root
-        self.signature=None
-        self.entries={}
-        w=self.w=tk.Toplevel(owner.w)
-        w.title('我的收藏  ·  '+str(self.root))
-        w.transient(owner.w)
-        w.configure(bg=BG)
-        w.geometry('%dx%d'%(min(930,w.winfo_screenwidth()-50),min(590,w.winfo_screenheight()-100)))
-        w.minsize(645,360)
-        header=tk.Frame(w,bg='#123e41',padx=18,pady=13)
-        header.pack(fill='x')
-        tk.Label(header,text='我的收藏',font=(FONT,15,'bold'),fg='white',bg='#123e41').pack(side='left')
-        self.stats=tk.Label(header,fg='#c3eee2',bg='#123e41')
-        self.stats.pack(side='right')
-        bar=tk.Frame(w,bg=BG,padx=16,pady=10)
-        bar.pack(fill='x')
-        tk.Label(bar,text='搜索',fg=MUTED,bg=BG).pack(side='left',padx=(0,6))
-        self.query=tk.StringVar()
-        search=ttk.Entry(bar,textvariable=self.query,width=19)
-        search.pack(side='left')
-        self.verify=owner.button(bar,'校验',self.check,False)
-        self.open=owner.button(bar,'打开模型目录',self.folder)
-        for b in (self.verify,self.open):b.pack(side='right',padx=(6,0))
-        self.tip=tk.Label(w,fg=MUTED,bg=BG,anchor='w',padx=16,pady=10)
-        self.tip.pack(side='bottom',fill='x')
-        pane=tk.Frame(w,bg='white')
-        pane.pack(fill='both',expand=True,padx=15)
-        columns=[('name','收藏项目',350),('size','占用空间',108),('status','校验状态',118),('version','版本',116),('date','上次校验',130)]
-        style=ttk.Style(w)
-        style.configure('Saved.Treeview',font=(FONT,10),rowheight=max(35,int(w.winfo_fpixels('1i')*.34)))
-        t=self.table=ttk.Treeview(pane,show='headings',columns=[k for k,_,_ in columns],selectmode='browse',style='Saved.Treeview')
-        for k,title,width in columns:
-            t.heading(k,text=title,anchor='w')
-            t.column(k,width=width,minwidth=220 if k=='name' else width,stretch=k=='name',anchor='w')
-        for tone in ('ok','local','check'):
-            t.tag_configure(tone,background=queue95.COLORS[tone],foreground=FG)
-        vs=ttk.Scrollbar(pane,command=t.yview)
-        hs=ttk.Scrollbar(pane,orient='horizontal',command=t.xview)
-        vs.pack(side='right',fill='y')
-        hs.pack(side='bottom',fill='x')
-        t.config(yscrollcommand=vs.set,xscrollcommand=hs.set)
-        t.pack(fill='both',expand=True)
-        self.empty=tk.Label(pane,bg='white',fg=MUTED,justify='center',pady=10)
-        self.trace=self.query.trace_add('write',self.fill)
-        t.bind('<Double-1>',lambda ev:self.folder() if t.identify_row(ev.y) else None)
-        t.bind('<Return>',lambda _:self.folder())
-        t.bind('<<TreeviewSelect>>',self.controls)
-        w.protocol('WM_DELETE_WINDOW',self.close)
-        w.bind('<Escape>',self.close)
-        self.sync()
-        search.focus_set()
-
-    def close(self,*_):
-        self.owner.saved_view=None
-        self.query.trace_remove('write',self.trace)
-        self.w.destroy()
-
-    def sync(self):
-        a=self.owner
-        # A completed queue entry can replace a single value in-place.
-        sig=(id(a.items),tuple((k,id(x),x.status) for k,x in a.items.items()),
-             tuple(a.choices.items()),a.active_tag,a.scanning,a.warning,tuple(j.tag for j in a.lane.jobs))
-        if sig!=self.signature:
-            self.signature=sig
-            self.fill()
-
-    def fill(self,*_):
-        a=self.owner
-        old=self.table.selection()
-        self.table.delete(*self.table.get_children())
-        term=self.query.get().strip()
-        self.entries={} if a.scanning or a.warning=='scan' else complete(a,term)
-        for tag,x in self.entries.items():
-            name=x.label.removeprefix('deepseek-ai/')
-            values=(tag[:2]+'   '+name,size_text(x.present),x.status,x.version,x.meta.get('verified','')[:10] or '—')
-            self.table.insert('','end',iid=tag,values=values,tags=(queue95.tone(x),))
-        if self.entries:
-            self.empty.place_forget()
-            tag=old[0] if old and old[0] in self.entries else next(iter(self.entries))
-            self.table.selection_set(tag)
-            self.table.see(tag)
-        else:
-            msg=('正在读取本地记录…' if a.scanning else '读取失败，请重新选择保存位置。' if a.warning=='scan'
-                 else '没有匹配的收藏，请尝试其他关键词。' if term else '当前目录暂无可显示的完整收藏。\n下载完成后会自动加入这里。')
-            self.empty.config(text=msg)
-            self.empty.place(relx=.5,rely=.5,anchor='center')
-        self.stats.config(text='读取中…' if a.scanning else '读取失败' if a.warning=='scan' else ('匹配 ' if term else '')+'%d 项  ·  %s'%(len(self.entries),size_text(sum(x.present for x in self.entries.values()))))
-        self.controls()
-
-    def selected(self):
-        sel=self.table.selection()
-        return self.entries.get(sel[0]) if sel else None
-
-    def controls(self,*_):
-        a=self.owner
-        x=self.selected()
-        self.open.config(state='normal' if x else 'disabled')
-        can_check=x and not a.scanning and not a.lane.position(x.tag) and len(a.lane.jobs)<queue95.MAX
-        reason=('请先选中一个已下载的项目。' if not x else '正在读取本地记录。' if a.scanning else
-                '此项已在队列中。' if a.lane.position(x.tag) else tips.WHY['队列已满'])
-        tips.note(self.verify,disabled=reason)
-        self.verify.config(state='normal' if can_check else 'disabled',text='排队校验' if a.lane.jobs else '校验')
-        self.tip.config(text='双击打开模型目录。续传请回主列表，异常或隐藏项目请到首页右上角「管理」查看。')
-
-    def folder(self):
-        x=self.selected()
-        if not x:return
-        open_item(self.w,x)
-
-    def check(self):
-        a=self.owner
-        x=self.selected()
-        if not x or not x.record or a.scanning:return
-        if complete(a).get(x.tag) is not x:
-            self.fill()
-            return
-        self.close()
-        a.begin(x.d['id']-1,x.d,x.record)
 
 
 def source_choice(owner,rel,size,saved,reason,allow_hf):

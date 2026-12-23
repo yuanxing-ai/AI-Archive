@@ -22,7 +22,7 @@ class FilterTests(unittest.TestCase):
     def test_unscanned_and_tracking(self):
         self.assertFalse(shelf.Row('01',self.r.d).matches('未下载',''))
         self.assertTrue(self.r.matches('未下载',''))
-        self.assertFalse(self.rows['39'].matches('未下载',''))
+        self.assertTrue(self.rows['39'].matches('未下载',''))
         self.assertTrue(self.rows['39'].matches('全部','',group='权重跟踪'))
         self.r.hidden=True
         self.assertFalse(self.r.matches('未下载',''))

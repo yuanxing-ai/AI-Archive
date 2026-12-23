@@ -19,6 +19,8 @@ def merge(rows, offers):
         if model:
             tag = model['edition']
             target = by_tag.get(tag)
+            if not target and base and base.d.get('checked',{}).get('rev') == entry['commit']:
+                target = base
             if not target and base and base.x and base.x.rows:
                 if inventory.revisions(base.x.d, base.x.rows) == [entry['commit']]:
                     target = base

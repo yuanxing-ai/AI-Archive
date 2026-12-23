@@ -49,11 +49,11 @@ class Direct(unittest.TestCase):
     return data
  def test_badges(self):
     labels=routes.Counter(map(d.badge,e.CAT))
-    self.assertEqual(labels['需发布索引'],24)
+    self.assertEqual(labels['需发布索引'],25)
     self.assertEqual(labels['魔搭快照待核'],9)
     self.assertEqual(labels['魔搭 / 镜像待核'],3)
     self.assertEqual(labels['GitHub 直连'],2)
-    self.assertEqual(labels['跟踪首发'],1)
+    self.assertEqual(labels['跟踪首发'],0)
  def test_ms_only(self):
     self.state()
     self.assertEqual(d.scan(self.item,self.ev).label,'魔搭快照')

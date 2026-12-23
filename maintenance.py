@@ -89,7 +89,7 @@ def evaluate(items,parts,free,reserve,cfg,today=None,busy=None):
                          仓库变化=upd.get('status','未查') if upd.get('status') in ('未查','权重有变化','内容一致','配置等变化','仅文档变化','待人工比对') else '未查'))
         mark=stats['records'].get(tag,tag)
         if x.status in ('记录异常','文件异常','校验异常'):
-            add(0,'damaged',x.status,'检测到 %d 项异常，先保留现有文件和断点。'%len(x.issues),'在“收藏管理”查看明细。先排查盘符和连接，再校验或从备份补回。',tag)
+            add(0,'damaged',x.status,'检测到 %d 项异常，先保留现有文件和断点。'%len(x.issues),'在主列表筛选“有异常”并查看问题。先排查盘符和连接，再校验或从备份补回。',tag)
             continue
         if x.status in ('待续传','待完成核对','有文件待认领'):
             need=max(0,x.total-x.present-x.partial)

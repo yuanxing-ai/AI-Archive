@@ -91,7 +91,7 @@ class PublicCatalog(unittest.TestCase):
                 pc.validate_entry(dict(item(), files=rows))
 
     def test_curated(self):
-        for i in (5, 35, 36, 37, 38):
+        for i in (5, 35, 36, 37, 38, 39):
             x = item(i)
             names = community.tracked(e.CAT[i-1])['keep_names']
             x['files'] = [file(n) for n in names] + [file('other.gguf')]
@@ -103,7 +103,7 @@ class PublicCatalog(unittest.TestCase):
         with self.assertRaises(e.Invalid):
             pc.plan(x)
         x['files'].append(file('Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-Q4_K_M.gguf'))
-        self.assertEqual(pc.plan(x)['size'], '2')
+        with self.assertRaises(e.Invalid):pc.plan(x)
 
 
 if __name__ == '__main__':

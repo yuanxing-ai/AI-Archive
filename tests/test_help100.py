@@ -122,14 +122,14 @@ class HelpTests(unittest.TestCase):
   self.assertEqual(engine.DEFAULT_RESERVE_GB,10)
  def test_management_reason(self):
   import dashboard
-  dlg=SimpleNamespace(readonly=True,running=False,detail_btn=Widget(text='查看明细'),verify_btn=Widget(text='校验选中'),more_btn=Widget(text='更多操作'),check_btn=Widget(text='检查更新'))
+  dlg=SimpleNamespace(readonly=True,running=False,detail_btn=Widget(text='查看明细'),verify_btn=Widget(text='校验选中'),tools_btn=Widget(text='工具'),open_btn=Widget(text='打开模型目录'),saved=lambda:[item],check_btn=Widget(text='检查更新'))
   dashboard.Dashboard.controls(dlg,None)
-  self.assertIn('只供浏览',t.explain(dlg.more_btn))
+  self.assertIn('只供浏览',t.explain(dlg.tools_btn))
   self.assertIn('先选中',t.explain(dlg.detail_btn))
   dlg.readonly=False
   item=SimpleNamespace(d={},rows=[1],record=True,status='校验通过')
   dashboard.Dashboard.controls(dlg,item)
-  self.assertIn('不支持整仓',t.explain(dlg.check_btn))
+  self.assertIn('没有适用',t.explain(dlg.check_btn))
   self.assertNotIn('暂不可用',t.explain(dlg.verify_btn))
   item.d['repos']=['Test']
   dashboard.Dashboard.controls(dlg,item)
