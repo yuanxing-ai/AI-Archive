@@ -49,6 +49,8 @@ def edition(d,ids):
     if not ids or len(ids)!=len(d.get('repos',[])) or not all(re.fullmatch('[0-9a-f]{40}',x) for x in ids):
         raise e.Invalid('没有可锁定的仓库版本')
     tag='%02d-v%s'%(d['id'],stamp(ids if d['id'] else [d['repos'][0][0],*ids])[:16])
+    if 'checked' in d:
+        d=base_model(d)
     return dict(d,edition=tag,name=d['name']+' · '+ids[0][:8],allow_ms_manifest=False,
                 repos=[[repo,sha,'Versions/'+tag+'/'+folder] for (repo,_,folder),sha in zip(d['repos'],ids)])
 def validate(root,rows):
@@ -167,6 +169,11 @@ def load_entry(root,d,tag,record):
         if x.count:x.status='有文件待认领'
         return x
     ids=revisions(x.d,x.rows)
+    if ids and '-v' not in tag:
+        import track93
+        if track93.supports(d) and (d.get('waiting') or ids[0]!=d['repos'][0][1]):
+            files=[e.File(r['path'],r['url'],r['bytes'],r['digest']) for r in x.rows]
+            x.d=track93.resolve(d,track93.candidate(d,ids[0],files))
     x.version=' + '.join(a[:8] for a in ids) or ('魔搭快照' if x.d.get('repos') else '指定文件')
     for r in x.rows:
         rel=r['path']
@@ -209,6 +216,8 @@ def scan(root,ev=None):
         try:result[tag]=load_entry(root,d,tag,records.get(tag,(0,None))[1])
         except (OSError,e.Invalid,ValueError,KeyError,TypeError,AttributeError,IndexError) as ex:
             result[tag]=Entry(root,d,tag,status='记录异常',issues=[str(ex)])
+    import track93
+    track93.apply(result,track93.saved(root))
     parts=sum(s.st_size for rel,s in tree(root,'_archive_parts',ev) if rel.endswith('.part'))
     return result,parts
 

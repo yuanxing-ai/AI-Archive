@@ -39,7 +39,7 @@ class Review:
         self.btn(line,'刷新记录',self.focusload)
         self.btn(line,'标为已读',self.focusread)
         self.btn(line,'打开文件页',self.focusweb)
-        self.btn(line,'确认收藏所选',self.focusget,True)
+        self.btn(line,'查看或收藏所选',self.focusget,True)
         self.focusintro=textview(fp,4);self.focusintro.master.pack_configure(expand=False)
         self.focusdetail=self.label(fp)
         self.focustable=self.table(fp,[('编号',55),('跟踪项目',287),('权重状态',117),('来源',150),('容量',95),('提交',92),('检查时间',152)])
@@ -102,14 +102,15 @@ class Review:
         except (ValueError,OSError,e.Invalid):
             data=dict(alerts=['本机跟踪记录读取失败，请检查本机权限或跟踪记录文件。其他收藏功能仍可使用。'])
         self.focusdata=data
+        self.owner.sync_releases(data)
         self.focustable.delete(*self.focustable.get_children())
         for n in track93.TAGS:
             tag='%02d'%n;d=e.CAT[n-1];r=data.get('rows',{}).get(tag,{})
             now=r.get('current')
-            self.focustable.insert('','end',iid=tag,values=(tag,d['name'],r.get('status','等待权重' if n==39 else '未检查'),
+            self.focustable.insert('','end',iid=tag,values=(tag,d['name'],r.get('status','等待权重' if d.get('waiting') else '未检查'),
                 r.get('source','待核实'),gb(r['size']) if now and r.get('size') else '—',r['rev'][:8] if now else '—',r.get('at','—')))
         display(self.focusintro,'仅核对公开文件清单，不调用 Codex，不下载权重。每周查新包含本页。下方数字为已匹配的权重文件数。\n'+
-             ('\n'.join(data.get('alerts',[])) or '暂无未读提醒。39 只跟踪中文优化降拒答仓库，主权重齐全后才能确认收藏。'))
+             ('\n'.join(data.get('alerts',[])) or '暂无未读提醒。35–39 未下载项核对通过后可在主列表下载。'))
         self.focustable.selection_set('39')
         self.focuswhy()
         self.owner.checked_at=-100
@@ -154,6 +155,13 @@ class Review:
                 if v['path'].lower().endswith(('.gguf','.safetensors','.bin','.pt','.pth','.onnx','.ckpt','.json','.jinja','.tiktoken','.model'))))==r.get('fingerprint')):
                 raise e.Invalid('库存或断点已包含该版本或相同权重，请从主列表校验或续传。')
         if version['edition'] in items:raise e.Invalid('另存记录已存在，请先核对。')
+        current=items.get('%02d'%d['id'])
+        if (track93.supports(d) and current and current.status=='未下载' and
+                current.d.get('checked') and not self.owner.direct):
+            self.close()
+            self.owner.sync_releases(self.focusdata)
+            self.owner.locate_model(current.tag)
+            return
         first=rev==pin and not d.get('waiting')
         if first and items['%02d'%d['id']].status!='未下载':raise e.Invalid('本项已有文件，请先从主列表核对。')
         if not self.ask(community.badge(d)+d['name']+'\n'+repo+'  '+rev[:12]+'\n'+d['note']+'  约 '+gb(r['size'])+
@@ -293,7 +301,14 @@ class Review:
         d=w.plan_for_review(f)
         items,_=inv.scan(self.root)
         if d['edition'] in items or any(x.record and retention.family(x.d)==retention.family(d) and inv.revisions(x.d,x.rows)==f['ids'] for x in items.values()):
-            raise e.Invalid('该版本已有记录或断点。请在首页「管理」核对记录，需续传时回首页筛选「待续传」。')
+            raise e.Invalid('该版本已有记录或断点。请在主列表核对记录，需续传时回首页筛选「待续传」。')
+        current=items.get('%02d'%d['id'])
+        if (current and current.status=='未下载' and current.d.get('checked')
+                and current.d['checked']['rev']==f['ids'][0] and not self.owner.direct):
+            self.close()
+            self.owner.inspect()
+            self.owner.locate_model(current.tag)
+            return
         count=sum(bool(x.record) and retention.family(x.d)==retention.family(d) for x in items.values())
         scope='确认另存 InfiniteTalk · '+d['note'] if d.get('id')==20 else '确认仅另存 '+d['note']+'？' if d.get('focus93') else '确认另存 05 的四个指定文件？' if d.get('keep_names') else '确认另存根目录 Safetensors 主模型及配套文件？' if community.scoped(d) else '确认另存整个仓库？'
         if community.report_badge(f):scope+='\n'+community.EXPLAIN

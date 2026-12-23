@@ -87,29 +87,37 @@ class Ui(unittest.TestCase):
 
     def test_navigation(self):
         a=self.a
-        self.assertEqual(set(commands(a.w,skip=(a.settings,a.body,a.activity))),{'管理','设置','打开目录','选择保存位置','我的收藏','同步清单'})
-        self.assertTrue({'自动查新','维护助手','离线保障中心','权重跟踪','检测来源','已取消','刷新本地记录'} <= set(commands(a.settings)))
-        self.assertFalse(set(commands(a.settings)) & {'已隐藏','优先保存 05','管理 05','定位 05','查看隐藏 05'})
+        self.assertEqual(set(commands(a.w,skip=(a.settings,a.body,a.activity))),{'设置','打开目录','选择保存位置','我的收藏','同步清单'})
+        self.assertTrue({'自动查新','维护助手','离线保障中心','权重跟踪','检测来源','已隐藏','已取消','刷新本地记录'} <= set(commands(a.settings)))
+        self.assertFalse(set(commands(a.settings)) & {'优先保存 05','管理 05','定位 05','查看隐藏 05'})
         a.settings_button.cget('command')()
         self.assertFalse(hasattr(a,'mode'))
         self.assertFalse(hasattr(a,'sourcebox'))
         with patch.object(dashboard,'Dashboard') as run:
-            a.manage.cget('command')()
-            run.assert_called_once_with(a,'',False)
+            a.saved_button.cget('command')()
+            run.assert_called_once_with(a)
+
+    def wait(self,v):
+        import time
+        limit=time.monotonic()+5
+        while v.running and time.monotonic()<limit:
+            v.pump()
+            time.sleep(.005)
+        self.assertFalse(v.running)
 
     def test_open_then_add_and_recheck(self):
         a=self.a
         h=self.helper
-        a.saved_button.cget('command')()
-        h.idle()
-        v=a.saved_view
-        self.assertEqual(set(commands(v.w)),{'校验','打开模型目录'})
+        v=a.collection()
+        self.wait(v)
         self.assertFalse(v.table.rows)
-        self.assertEqual(v.open.cget('state'),'disabled')
-        h.click('02')
-        h.idle()
+        self.assertEqual(v.open_btn.cget('state'),'disabled')
+        v.close();h.idle()
+        h.click('02');h.idle()
+        v=a.collection()
+        self.wait(v)
         self.assertEqual(list(v.table.rows),['02'])
-        self.assertEqual(v.table.rows['02']['values'][2],'校验通过')
+        self.assertEqual(v.table.rows['02']['values'][1],'校验通过')
         self.assertEqual(h.net.call_count,1)
         v.query.set('xyzzy')
         v.fill()
@@ -117,25 +125,28 @@ class Ui(unittest.TestCase):
         v.query.set('02')
         v.fill()
         self.assertEqual(v.selected().tag,'02')
-        v.verify.cget('command')()
-        h.idle()
-        self.assertIsNone(a.saved_view)
+        dict(v.item_actions(v.selected()))['校验选中']()
+        self.wait(v)
+        v.close();h.idle()
         self.assertEqual(h.net.call_count,1)
         self.assertEqual(a.items['02'].status,'校验通过')
 
-    def test_focus_and_error(self):
-        a=self.a
+    def test_action_column(self):
         h=self.helper
         h.click('04');h.idle()
-        a.collection();h.idle()
-        v=a.saved_view
-        self.assertFalse(hasattr(v,'manage'))
-        with patch.object(dashboard,'Dashboard') as manage:
-            a.manage.cget('command')()
-            manage.assert_called_once_with(a,'04',False)
-        self.assertIsNone(a.saved_view)
-        a.collection();h.idle()
-        a.warning='scan';a.saved_view.sync()
-        self.assertFalse(a.saved_view.entries)
-        self.assertIn('读取失败',a.saved_view.empty.cget('text'))
-        self.assertEqual(a.saved_view.verify.cget('state'),'disabled')
+        v=self.a.collection()
+        self.wait(v)
+        v.table.identify_column=lambda _: '#6'
+        v.table.identify_row=lambda _: '04'
+        with patch.object(v,'check') as check,patch.object(v,'stage') as stage:
+            event=SimpleNamespace(x=10,y=20)
+            v.click(event)
+            check.assert_called_once()
+            x=v.selected()
+            x.meta.update(update=dict(status='配置等变化',ids=['b'*40]),baseline=inventory.stamp(x.rows))
+            v.click(event)
+            stage.assert_called_once()
+            v.readonly=True
+            v.click(event)
+            stage.assert_called_once()
+        v.close();h.idle()

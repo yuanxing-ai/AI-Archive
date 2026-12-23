@@ -175,9 +175,10 @@ class ShelfTests(unittest.TestCase):
             ui.table.selection.return_value=('05',)
             wait(ui,'running')
             self.assertEqual(ui.items['05'].status,'校验通过')
-            with patch.object(ui,'confirm',return_value=True):ui.visibility()
-            self.assertIn('05',self.hidden())
             ui.close();wait(app,'scanning')
+            with patch.object(start.messagebox,'askyesno',return_value=True):
+                app.visibility(next(r for r in app.rows if r.tag=='05'))
+            self.assertIn('05',self.hidden())
             self.assertEqual(next(r for r in app.rows if r.tag=='05').action,'恢复显示')
             other=self.root.parent/'other'/'AI-Archive'
             other.mkdir(parents=True)

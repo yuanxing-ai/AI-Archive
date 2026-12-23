@@ -10,7 +10,7 @@ def family(d):
 def good(x):
     return bool(x.record and x.status=='校验通过' and x.test=='已跑通')
 def save_primary(x,now=None):
-    if not good(x):raise e.Invalid('请先在“收藏管理”完成哈希校验，并把实际试跑成功的版本标为“已跑通”。')
+    if not good(x):raise e.Invalid('请先在“我的收藏”完成哈希校验，并把实际试跑成功的版本标为“已跑通”。')
     key=inv.stamp(list(family(x.d)))[:24]
     e.store_json(x.root,inv.BASE+'primary-'+key+'.json',
         dict(tag=x.tag,at=(now or date.today()).isoformat(),baseline=inv.stamp(x.rows)))
@@ -35,7 +35,7 @@ def review(items,now=None):
             elif not x.record or x.status in ('文件异常','记录异常','校验异常'):
                 kind='先核对';hint='未完成、记录或文件异常，保留原件和断点。'
             elif len(complete)<2:kind='保留';hint='同仓库只有一个完成记录。不同仓库之间不自动判断可替代性。'
-            elif not p:kind='待定主力';hint='请在收藏管理校验并试跑，再手动指定最适合当前项目的主力版。'
+            elif not p:kind='待定主力';hint='请在我的收藏校验并试跑，再手动指定最适合当前项目的主力版。'
             elif x.status!='校验通过':kind='先校验';hint='先确认旧版完整性，避免迁移损坏的副本。'
             elif days<14:
                 kind='观察期';hint='主力刚切换，先保留回退版本，观察期还剩 %d 天。'%max(0,14-days)

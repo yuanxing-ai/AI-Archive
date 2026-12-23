@@ -9,7 +9,7 @@ import inventory as inv
 import layout
 import shelf
 import queue95
-import community
+import views96
 from monitor import keep_awake,size_text
 
 GREEN='#087161'; FG='#153c40'; BG='#f2f6f6'
@@ -47,12 +47,12 @@ class Dashboard:
     def __init__(self,owner,focus='',verify=False):
         self.focus=focus
         self.verify_tag=focus if verify else ''
-        self.choices={};self.hidden=set();self.prefs_error=False
-        self.owner=owner;self.root=owner.root;self.items={};self.parts=0
+        self.choices={};self.prefs_error=False
+        self.owner=owner;self.root=owner.root;self.items={};self.entries={};self.parts=0
         self.readonly=owner.busy is not None
         self.ev=threading.Event();self.events=queue.Queue();self.running=False;self.closing=False
         w=self.w=tk.Toplevel(owner.w)
-        w.title('收藏管理  ·  '+str(self.root))
+        w.title('我的收藏  ·  '+str(self.root))
         w.geometry('%dx%d'%(min(1160,w.winfo_screenwidth()-45),min(775,w.winfo_screenheight()-90)))
         w.minsize(760,510);w.configure(bg=BG);w.transient(owner.w)
         self.buttons=[]
@@ -66,21 +66,20 @@ class Dashboard:
             else:self.buttons.append(btn)
             return btn
         head=strip('#123e41',pad=10)
-        tk.Label(head,text='收藏管理',fg='white',bg='#123e41',font=(FONT,15,'bold')).pack(side='left',padx=5)
-        self.more_btn=b(head,'更多操作',self.more,True)
+        tk.Label(head,text='我的收藏',fg='white',bg='#123e41',font=(FONT,15,'bold')).pack(side='left',padx=5)
+        self.check_btn=b(head,'批量查新',lambda:self.batch(True),True)
+        self.verify_btn=b(head,'全部校验',lambda:self.batch(False))
+        self.tools_btn=b(head,'工具',self.tools)
         self.stats=tk.Label(head,fg='#c3eee2',bg='#123e41',anchor='e')
         self.stats.pack(side='right',padx=4,fill='x',expand=True)
         line=strip()
-        self.view=tk.StringVar(value='已有内容')
         self.query=tk.StringVar()
-        tips.note(ttk.Combobox(line,textvariable=self.view,state='readonly',width=12,
-            values=['全部','已有内容','需处理',community.FILTER,'另存版本','已隐藏']+inv.POLICY),'筛选本盘记录。选“全部”可管理未下载项，选“已隐藏”可恢复显示。').pack(side='left')
         ttk.Label(line,text='搜索').pack(side='left',padx=(10,3))
         ttk.Entry(line,textvariable=self.query,width=17).pack(side='left',padx=(0,5))
         b(line,'刷新',self.refresh,readonly=True)
         self.detail_btn=b(line,'查看明细',self.details,readonly=True)
-        self.verify_btn=b(line,'校验选中',self.verify,True)
-        self.check_btn=b(line,'检查更新',self.check)
+        self.open_btn=b(line,'打开模型目录',self.folder,True,readonly=True)
+        ttk.Label(line,text='双击打开目录，右键校验或编辑资料').pack(side='right')
         if self.readonly:
             self.notice=tk.Label(w,text='任务运行中，仅可浏览和刷新。请回首页暂停队列后再操作。',bg='#fff3db',fg='#965000')
             self.notice.pack(fill='x')
@@ -94,7 +93,7 @@ class Dashboard:
         self.info=tk.Label(w,text='',anchor='w',justify='left',bg='#e3f1ee',fg=FG,padx=16,pady=7)
         self.info.pack(side='bottom',fill='x')
         pane=tk.Frame(w,bg=BG);pane.pack(fill='both',expand=True,padx=13,pady=(0,5))
-        cols=[('收藏项目',262),('本地状态',109),('已存文件',98),('已存容量',101),('收藏策略',93),('版本',110),('上次更新检查',124),('试用',82)]
+        cols=[('收藏项目',270),('本地状态',110),('容量',98),('本地版本',110),('检查结果',125),('操作',104)]
         table=self.table=ttk.Treeview(pane,show='headings',selectmode='browse',columns=['c'+str(j) for j in range(len(cols))],height=10)
         for i,(title,width) in enumerate(cols):
             table.heading(i,text=title,anchor='w')
@@ -109,8 +108,12 @@ class Dashboard:
         vs.pack(side='right',fill='y');hs.pack(side='bottom',fill='x')
         table.config(yscrollcommand=vs.set,xscrollcommand=hs.set);table.pack(fill='both',expand=True)
         table.bind('<<TreeviewSelect>>',self.show)
-        table.bind('<Double-1>',lambda event:self.details())
-        for v in (self.view,self.query):v.trace_add('write',self.fill)
+        table.bind('<Double-1>',self.double_click)
+        table.bind('<ButtonRelease-1>',self.click)
+        table.bind('<Button-3>',self.context)
+        table.bind('<Return>',lambda _:self.folder())
+        table.bind('<Shift-F10>',self.context)
+        self.query.trace_add('write',self.fill)
         w.protocol('WM_DELETE_WINDOW',self.close)
         w.update_idletasks();w.grab_set();w.after(120,self.pump);self.refresh()
     def close(self):
@@ -125,28 +128,18 @@ class Dashboard:
     def fill(self,*_):
         old=self.table.selection()
         self.table.delete(*self.table.get_children())
-        view=self.view.get();query=self.query.get().lower().strip()
-        n=0
-        self.hidden=shelf.hidden_tags(self.items,self.choices,self.owner.active_tag)
-        for tag,x in self.items.items():
-            if (tag in self.hidden)!=(view=='已隐藏'):continue
-            if query not in (x.label+' '+tag+' '+x.meta.get('note','')).lower():continue
-            if view==community.FILTER and not community.badge(x.d):continue
-            if view=='已有内容' and x.status=='未下载':continue
-            if view=='需处理' and x.status in ('未下载','校验通过','本地一致') and x.update.get('status','内容一致')=='内容一致':continue
-            if view=='另存版本' and '-v' not in tag:continue
-            if view in inv.POLICY and x.policy!=view:continue
-            color='empty' if x.status=='未下载' else 'warn' if x.issues else 'ok' if x.status in ('校验通过','本地一致') else 'normal'
+        self.active_tag=self.owner.active_tag
+        self.entries=views96.complete(self,self.query.get())
+        for n,(tag,x) in enumerate(self.entries.items()):
+            color='ok' if x.status in ('校验通过','本地一致') else 'normal'
             shade=queue95.tone(x)
             tint='bg_'+shade if shade!='plain' else ('stripe' if n%2 else 'plain')
             self.table.insert('','end',iid=tag,tags=(color,tint),
-                values=(tag[:2]+'  '+x.label,x.status,str(x.count)+('/'+str(len(x.rows)) if x.rows else ''),
-                        size_text(x.present),x.policy,x.version,x.update.get('status','—'),x.test))
-            n+=1
+                values=(tag[:2]+'  '+x.label,x.status,size_text(x.present),x.version,
+                        x.update.get('status','未检查') if x.d.get('repos') else '—',self.action_label(x)))
         keys=self.table.get_children()
         if keys:
-            preferred=next((k for k in keys if self.items[k].status!='未下载'),keys[0])
-            k=self.focus if self.focus in keys else old[0] if old and old[0] in keys else preferred
+            k=self.focus if self.focus in keys else old[0] if old and old[0] in keys else keys[0]
             self.focus=''
             self.table.selection_set(k);self.table.see(k)
         self.show()
@@ -156,7 +149,7 @@ class Dashboard:
         self.note.set(x.meta.get('note','') if x else '')
         self.controls(x)
         operation,location=layout.display(x)
-        if not x:self.info.config(text='当前筛选下没有项目。切换到「全部」可管理未下载项目，切换到「已隐藏」可恢复显示。\n');return
+        if not x:self.info.config(text='没有匹配的收藏。未下载、待续传和异常项请查看主列表。');return
         u=x.update
         tip='上次检查 '+u['at']+'  ·  '+u['detail']+'  ·  另存约 %.2f GB'%(u['size']/1e9) if u else x.d['reason']
         if location:tip=location
@@ -166,38 +159,72 @@ class Dashboard:
     def controls(self,x):
         free=not self.running and not self.readonly
         self.detail_btn.config(state='normal' if x and not self.running else 'disabled')
-        self.verify_btn.config(state='normal' if free and x and x.rows and x.status!='记录异常' else 'disabled')
-        self.check_btn.config(state='normal' if free and x and x.record and x.d.get('repos') and x.status!='记录异常' else 'disabled')
-        self.more_btn.config(state='normal' if free else 'disabled')
-        busy='正在处理管理任务，请等待结束。' if self.running else ''
-        lock=busy or ('下载期间管理窗口只供浏览，请暂停下载后重新打开。' if self.readonly else '')
-        selection='请先选中一个项目。' if not x else ''
-        why=lock or selection or ('本地记录异常，请先查看明细。' if x.status=='记录异常' else '')
-        tips.note(self.detail_btn,disabled=busy or selection)
-        tips.note(self.more_btn,disabled=lock)
-        tips.note(self.verify_btn,disabled=why or '还没有可以校验的文件清单。')
-        tips.note(self.check_btn,disabled=why or ('尚无下载完成记录。' if not x.record else '此项不支持整仓查新，可在详情查看发布页。'))
+        self.open_btn.config(state='normal' if x and not self.running else 'disabled')
+        self.verify_btn.config(state='normal' if free and self.saved() else 'disabled')
+        self.check_btn.config(state='normal' if free and any(x.d.get('repos') for x in self.saved()) else 'disabled')
+        self.tools_btn.config(state='normal' if free else 'disabled')
+        reason='任务运行中，我的收藏只供浏览。' if not free else '没有适用的已下载项目。'
+        for btn in (self.verify_btn,self.check_btn,self.tools_btn):tips.note(btn,disabled=reason)
+        for btn in (self.detail_btn,self.open_btn):tips.note(btn,disabled='请先选中已下载的收藏。')
 
-    def actions(self,x):
-        # The popup is rebuilt for the selection, so inapplicable actions stay out.
-        groups=[]
-        if x:
-            items=[]
-            if x.status!='记录异常':items.append(('编辑资料',self.edit))
-            if not self.prefs_error and shelf.may_hide(x):
-                items.append(('恢复显示' if x.tag in self.hidden else '隐藏选中',self.visibility))
-            operation,_=layout.display(x)
-            if operation:items.append((operation,self.organize))
-            if x.record and x.d.get('repos') and x.update.get('ids') and x.update.get('status') not in (None,'内容一致'):
-                items.append(('另存新版',self.stage))
-            if items:groups.append(('当前项目',items))
-        group=[]
-        if any(it.record for it in self.items.values()):group.append(('全部校验',lambda:self.batch(False)))
-        if any(it.record and it.d.get('repos') for it in self.items.values()):group.append(('批量查新',lambda:self.batch(True)))
-        group.append(('查询新模型',lambda:self.task('查询 DeepSeek 和 Qwen 发布账号',lambda:('release',inv.releases(self.ev)))))
-        groups.append(('批量与查新',group))
-        groups.append(('库存与迁盘',[('导出库存',self.export),('查重复',self.find_dups),('制作迁盘清单',lambda:self.migrate(True)),('核对迁盘',lambda:self.migrate(False))]))
-        return groups
+    def saved(self):
+        self.active_tag=self.owner.active_tag
+        return list(views96.complete(self).values())
+
+    def action_label(self,x):
+        if not x or not x.d.get('repos') or self.readonly:return '—'
+        if x.update.get('ids') and x.update.get('status') in ('权重有变化','配置等变化'):
+            return '下载新版'
+        return '检查更新'
+
+    def folder(self):
+        x=self.selected()
+        if x and not self.running:views96.open_item(self.w,x)
+
+    def click(self,event):
+        if self.running or self.readonly or self.table.identify_column(event.x)!='#6':return
+        tag=self.table.identify_row(event.y)
+        if tag not in self.entries:return
+        self.table.selection_set(tag)
+        label=self.action_label(self.entries[tag])
+        if label=='下载新版':self.stage()
+        elif label=='检查更新':self.check()
+
+    def double_click(self,event):
+        if self.table.identify_column(event.x)!='#6' and self.table.identify_row(event.y):self.folder()
+
+    def item_actions(self,x):
+        if not x or self.readonly or self.running:return []
+        actions=[('校验选中',self.verify),('编辑资料',self.edit)]
+        if x.d.get('repos'):actions.append(('检查更新',self.check))
+        operation,_=layout.display(x)
+        if operation:actions.append((operation,self.organize))
+        return actions
+
+    def tool_actions(self):
+        return [('导出库存',self.export),('查重复',self.find_dups),
+                ('制作迁盘清单',lambda:self.migrate(True)),('核对迁盘',lambda:self.migrate(False)),
+                ('查询新模型',lambda:self.task('查询 DeepSeek 和 Qwen 发布账号',lambda:('release',inv.releases(self.ev))))]
+
+    def menu(self,actions,x,y):
+        if self.running or self.readonly or not actions:return
+        if hasattr(self,'popup'):self.popup.destroy()
+        menu=self.popup=tk.Menu(self.w,tearoff=False)
+        for title,fn in actions:menu.add_command(label=title,command=fn)
+        try:menu.tk_popup(x,y)
+        finally:
+            if self.w.winfo_exists() and self.w.grab_current() in (None,menu):self.w.grab_set()
+
+    def tools(self):
+        b=self.tools_btn
+        self.menu(self.tool_actions(),b.winfo_rootx(),b.winfo_rooty()+b.winfo_height())
+
+    def context(self,event):
+        if event.num==3:
+            tag=self.table.identify_row(event.y)
+            if tag not in self.entries:return
+            self.table.selection_set(tag)
+        self.menu(self.item_actions(self.selected()),event.x_root,event.y_root)
 
     def dialog(self,title):
         win=tk.Toplevel(self.w)
@@ -209,25 +236,6 @@ class Dashboard:
         win.bind('<Escape>',close)
         win.grab_set()
         return win,close
-
-    def more(self):
-        if self.readonly or self.running:return
-        x=self.selected()
-        win,close=self.dialog('更多操作')
-        if x:tk.Label(win,text=x.tag[:2]+'  '+x.label,bg=BG,fg=FG,wraplength=480,justify='left',font=(FONT,11,'bold')).pack(anchor='w')
-        def launch(fn):
-            close()
-            if self.readonly or self.running or x is not self.selected():return
-            fn()
-        for title,entries in self.actions(x):
-            group=tk.Frame(win,bg='white',padx=12,pady=9);group.pack(fill='x',pady=(9,0))
-            tk.Label(group,text=title,bg='white',fg=GREEN,font=(FONT,10,'bold')).pack(anchor='w')
-            row=tk.Frame(group,bg='white');row.pack(fill='x',pady=(6,0))
-            for label,fn in entries:
-                btn=self.owner.button(row,label,lambda action=fn:launch(action),False)
-                btn.config(padx=9)
-                btn.pack(side='left',padx=(0,5))
-        self.owner.button(win,'关闭',close,False).pack(anchor='e',pady=(10,0))
 
     def edit(self):
         x=self.selected()
@@ -248,21 +256,8 @@ class Dashboard:
         self.owner.button(row,'保存资料',commit).pack(side='right')
         self.owner.button(row,'取消',close,False).pack(side='right',padx=7)
 
-    def alert(self,s):messagebox.showinfo('收藏管理',s,parent=self.w)
-    def confirm(self,s):return messagebox.askyesno('收藏管理',s,parent=self.w)
-    def visibility(self):
-        x=self.selected()
-        if not x or self.running or self.readonly or self.prefs_error:return
-        hide=x.tag not in self.hidden
-        if hide and not self.confirm(x.label+'\n仅隐藏当前收藏盘的列表项，保留文件、记录和维护提醒。确定隐藏吗？'):return
-        try:self.choices=shelf.change(self.root,self.items,x.tag,hide)
-        except Exception as exc:return self.alert(str(exc))
-        if not hide:
-            self.query.set('')
-            self.focus=x.tag
-            self.view.set('全部')
-        self.fill()
-        self.msg.config(text='已隐藏，切换到「已隐藏」即可恢复。' if hide else '已恢复显示。')
+    def alert(self,s):messagebox.showinfo('我的收藏',s,parent=self.w)
+    def confirm(self,s):return messagebox.askyesno('我的收藏',s,parent=self.w,default='no')
     def organize(self):
         if self.readonly or self.running or self.owner.busy is not None:return
         x=self.selected()
@@ -344,10 +339,9 @@ class Dashboard:
         x=self.selected()
         if x:self.task('正在查询原仓库',lambda:inv.check_update(x,self.ev))
     def batch(self,online):
-        targets=[x for x in self.items.values() if x.record and (not online or x.d.get('repos'))]
+        targets=[x for x in self.saved() if not online or x.d.get('repos')]
         if not targets:return self.alert('没有符合条件的完成记录。')
         s='联网查询同一仓库的 main 分支' if online else '完整读取待核对文件，合计 '+size_text(sum(x.total for x in targets))
-        if self.hidden.intersection(x.tag for x in targets):s+='（包括已隐藏项目）'
         if not self.confirm('共 %d 项。'%len(targets)+s+'，继续吗？'):return
         def work():
             failed=[];counts=inv.Counter()
@@ -362,14 +356,15 @@ class Dashboard:
         self.task('批量检查',work)
     def stage(self):
         x=self.selected()
-        if not x:return
+        if self.running or self.action_label(x)!='下载新版':return
         u=x.update
-        if not u or u['status']=='内容一致':return self.alert('请先检查更新。内容一致时无需另存。')
-        d=inv.edition(inv.base_model(x.d),u['ids'])
+        try:d=inv.edition(inv.base_model(x.d),u['ids'])
+        except (e.Invalid,TypeError,ValueError):return self.alert('版本记录不完整，请右键重新检查更新。')
         if d['edition'] in self.items:
-            self.view.set('已隐藏' if d['edition'] in self.hidden else '全部');self.query.set('');self.table.selection_set(d['edition']);self.table.see(d['edition'])
-            return self.alert('该版本已在库存中。如未完成，请在首页筛选「待续传」后点「继续下载」。')
-        if self.confirm('按 '+u['at']+' 检查到的提交另存对应文件，约 %.2f GB。\n原收藏会保留。继续吗？'%(u['size']/1e9)):
+            self.alert('该版本已有记录。请在主列表查看或继续下载。')
+            self.close()
+            return self.owner.locate_model(d['edition'])
+        if self.confirm(x.label+'  ·  '+u['ids'][0][:8]+'\n按 '+u['at']+' 检查到的提交另存对应文件，约 %.2f GB。\n原收藏会保留。继续吗？'%(u['size']/1e9)):
             self.launch(d)
     def launch(self,d):
         self.w.destroy();self.owner.begin(d['id']-1,d)
@@ -378,7 +373,7 @@ class Dashboard:
         if now-self.last<.2:return
         self.last=now
         self.events.put(('progress',n*100/max(total,1),'%.1f%%   %s / %s   ·   %s'%(100*n/max(total,1),size_text(n),size_text(total),rel.rsplit('/',1)[-1])))
-    def refresh(self):self.task('扫描本地目录',lambda:'')
+    def refresh(self):self.task('扫描本地目录',lambda:'',scanning=True)
     def lock(self,active):
         for b in self.buttons:b.config(state='disabled' if active else 'normal')
         if active:
@@ -388,8 +383,8 @@ class Dashboard:
             self.stop.pack_forget()
             self.progress.pack_forget()
         self.controls(self.selected())
-    def task(self,label,func,organizing=False):
-        if self.running:return
+    def task(self,label,func,organizing=False,scanning=False):
+        if self.running or (self.readonly and not scanning):return
         self.running=True;self.lock(True);self.ev.clear();self.last=0;self.msg.config(text=label)
         self.progress['value']=0;protect=self.owner.protect.get() and not self.readonly
         def work():
@@ -417,15 +412,12 @@ class Dashboard:
                     self.choices=shelf.load(self.root);self.prefs_error=False
                 except Exception:
                     self.choices={k:False for k in self.items};self.prefs_error=True
-                if self.focus and self.focus in shelf.hidden_tags(self.items,self.choices,self.owner.active_tag):
-                    self.view.set('已隐藏')
-                elif self.focus in self.items and self.items[self.focus].status=='未下载':
-                    self.view.set('全部')
                 self.fill()
-                self.stats.config(text='完成 %d 项   ·   已识别 %s   ·   断点 %s   ·   可用 %s'%(
-                    sum(bool(x.record) for x in self.items.values()),size_text(sum(x.present for x in self.items.values())),size_text(self.parts),size_text(free)))
+                saved=self.saved()
+                self.stats.config(text='已收藏 %d 项   ·   %s   ·   可用 %s'%(
+                    len(saved),size_text(sum(x.present for x in saved)),size_text(free)))
                 self.progress['value']=100
-                self.msg.config(text='双击查看文件明细。编辑资料、整理目录和迁盘工具在「更多操作」中。')
+                self.msg.config(text='单击操作列检查更新或另存新版。迁盘和导出在「工具」中。')
                 if self.prefs_error:self.msg.config(text='显示偏好异常，暂时列出全部项目。请检查 _archive_manager/list-visibility.json')
                 if self.verify_tag:
                     tag,self.verify_tag=self.verify_tag,''

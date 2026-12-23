@@ -103,7 +103,7 @@ class Center:
     def ask(self,msg):return messagebox.askyesno('请确认',msg,parent=self.w,default='no')
     def error(self,ex):messagebox.showerror('未完成',str(ex) or type(ex).__name__,parent=self.w)
     def help(self):
-        messagebox.showinfo('操作顺序','① 先在“收藏管理”校验模型。缺少记录的文件夹不会自动归类。\n② 补齐只处理缺项。系统盘、显卡驱动、容器镜像等请在共享组件中手动导入。可选项目按需保存。\n③ 复核组件并生成恢复单。断网后在干净环境按恢复指南还原，完成实际推理后再登记并锁定。\n④ 库和历史版本合计上限 150 GB。相同内容只存一份。请另做异盘备份。',parent=self.w)
+        messagebox.showinfo('操作顺序','① 先在“我的收藏”校验模型。缺少记录的文件夹不会自动归类。\n② 补齐只处理缺项。系统盘、显卡驱动、容器镜像等请在共享组件中手动导入。可选项目按需保存。\n③ 复核组件并生成恢复单。断网后在干净环境按恢复指南还原，完成实际推理后再登记并锁定。\n④ 库和历史版本合计上限 150 GB。相同内容只存一份。请另做异盘备份。',parent=self.w)
     def refresh(self):
         def scan():
             if not self.root.is_dir():raise e.Invalid('未检测到收藏根目录。请重新接入原盘。')

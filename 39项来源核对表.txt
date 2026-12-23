@@ -1,4 +1,4 @@
-﻿AI Archive 1.0.1   内置 39 项来源核对表   2026-12-18
+﻿AI Archive 1.1.0   内置 39 项来源核对表   2026-12-18
 本表记录候选路径，不代表全仓逐字节一致或实际可达。请在“设置”中点“检测来源”核对固定版本，在详情中查看预检统计。
 未确认同版的项目仍可重试清单。仅在文件名、大小及校验规则匹配时使用国内候选。未确认不等于国内没有该模型。
 
@@ -193,9 +193,11 @@ HF = Hugging Face    GitHub = 对应软件项目发布页
     unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
     unsloth/mmproj-BF16.gguf
 
-39   Huihui Qwen4 35B · 中文优化降拒答版   |   等待权重 / 魔搭待核
-    ZhStyle + MLFix · 跟踪首发，优先 Q4_K_M
-    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/main
+39   Huihui Qwen4 35B · 中文优化降拒答版   |   HF / 魔搭待核
+    ZhStyle + MLFix · Q4_K_M 双片
+    目标项目   https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/43de26f56594de46d0c96d6a91f43872819c0ab8/Q4_K_M
+    Q4_K_M/Qwen4-35B-A3B-ZhStyle-MLFix-Merged-Q4_K_M-00001-of-00002.gguf
+    Q4_K_M/Qwen4-35B-A3B-ZhStyle-MLFix-Merged-Q4_K_M-00002-of-00002.gguf
     魔搭候选   https://modelscope.cn/models/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF
 
 另存示例   DeepSeek-V4.1-Flash-1214

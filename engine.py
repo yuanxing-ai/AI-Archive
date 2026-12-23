@@ -562,6 +562,15 @@ def run(root,item,gpu,event,update,mode="auto",meter=None,preflight=None,reserve
     before=tasks91.signature(current) if current.exists() else None
     item=lock_existing(root,item)
     files=plan(item,gpu,event,notify,mode,on_source=on_source)
+    if item.get('checked'):
+        import track93
+        if track93.candidate(item,item['repos'][0][1],files)!=item['checked']:
+            raise Invalid('文件与核对结果不一致，请重新检查更新。未开始下载。')
+    if tag in ('35','36','37','38','39'):
+        import track93
+        duplicate=track93.same_edition(root,tag,files,event)
+        if duplicate:
+            raise Invalid('另存项目 '+duplicate+' 已有相同权重或断点。请从主列表查看该版本，避免重复下载。')
     if item.get('extend94') and tag=='20':
         import inventory as inv,talk94
         x=inv.scan(root,event)[0]['20']

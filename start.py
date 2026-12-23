@@ -51,10 +51,10 @@ class Archive:
         self.checks=queue.Queue();self.scan_id=0;self.active_tag=None
         self.settings_button=self.button(top,'设置',self.open_settings,False)
         self.settings_button.pack(side='right')
-        self.manage=self.button(top,'管理',self.library,False)
-        self.manage.pack(side='right',padx=7)
+        self.release_pending=None
+        self.release_stop=threading.Event()
         self.saved_button=self.button(top,'我的收藏',self.collection)
-        self.saved_button.pack(side='right')
+        self.saved_button.pack(side='right',padx=7)
         self.hint=tk.Label(top,text='选择保存位置后自动巡检',fg='#b4e6d8',bg='#123e41',anchor='e')
         tips.note(self.hint,'齐全为本盘文件齐全的记录数。待办来自维护巡检，紧急是其中优先处理的项目。详情见设置中的维护助手。')
         self.hint.pack(side='right',fill='x',expand=True,padx=12)
@@ -77,7 +77,6 @@ class Archive:
         self.audit_running=False;self.audit_size=0;self.audit_id=0;self.cancel_tag=None
         self.protect=tk.BooleanVar(value=True)
         self.reserve=tk.StringVar(value=str(DEFAULT_RESERVE_GB))
-        self.saved_view=None
         self.queue_store=None;self.queue_folder=None
         self.auto_resume=tk.BooleanVar(value=False)
         self.restore_auto=False;self.restore_wait=False;self.exit_resume=False
@@ -186,6 +185,9 @@ class Archive:
             if r.tag=='20':
                 r.d=self.talk_item()
                 if r.public:r.d=dict(r.d,p=r.public['priority'])
+            if self.direct and r.d.get('checked') and r.x and not r.x.rows:r.d=CAT[r.d['id']-1]
+            if self.lane.position(r.tag) and r.d.get('focus93'):
+                r.d=self.lane.jobs[self.lane.position(r.tag)-1].item
             d=r.d
             pos=self.lane.position(r.tag)
             tone='running' if r.active else 'pending' if pos else queue95.tone(r.x)
@@ -217,8 +219,18 @@ class Archive:
             if not (r.extra and caption=='查看问题'):
                 detail=self.button(row,'详情',lambda x=r:self.describe(x),False)
                 detail.config(padx=7);detail.pack(side='right',padx=(3,5))
+            if not r.hidden and not pos and shelf.may_hide(r.x):
+                hide=self.button(row,'隐藏',lambda x=r:self.visibility(x),False)
+                hide.config(padx=6);hide.pack(side='right',padx=2)
+                if locked or self.warning:hide.config(state='disabled')
+            if not self.direct and not r.extra and not r.hidden and not pos and d.get('focus93') and r.state=='未下载':
+                check=self.button(row,'检查更新',lambda x=r:self.check_release(x),False)
+                check.config(padx=6);check.pack(side='right',padx=2)
+                if locked or self.release_pending or self.warning=='scan':check.config(state='disabled')
+                if self.release_pending==(self.root,r.tag):self.actions[-1].config(state='disabled')
             color='#ac4c1d' if r.x and r.x.issues else MUTED if r.state=='未下载' else GREEN
             status='跟踪首发' if d.get('waiting') and not r.extra else r.state
+            if r.d.get('checked') and status=='未下载':status='可下载'
             if r.active and self.checking:status='自动校验'
             elif pos and not r.active:status='已暂停' if pos==1 else '队列第 %d'%pos
             state=tk.Label(row,text=status,bg=bg,fg=color,width=9);state.pack(side='right');self.status.append(state)
@@ -289,8 +301,9 @@ class Archive:
             if not d or d.get('edition')!=r.tag:return self.describe(r)
             return self.begin(d['id']-1,d)
         if r.d.get('community') and r.state=='未下载':
-            if not messagebox.askyesno('确认收藏社区改版',r.name+'   ·   约 '+r.d['size']+' GB\n'+r.d['repos'][0][0]+('\n只下载根目录主模型及配套文件。' if community.scoped(r.d) else '')+'\n'+community.EXPLAIN+'\n\n保存到 '+str(self.root)+'，继续下载吗？',parent=self.w,default='no'):return
-        return self.begin(r.d['id']-1)
+            detail=('\n版本 '+r.d['repos'][0][1][:8]+' · 仅下载指定的 %d 件'%len(r.d['keep_names']) if r.d.get('focus93') else '')
+            if not messagebox.askyesno('确认收藏社区改版',r.name+detail+'   ·   约 '+r.d['size']+' GB\n'+r.d['repos'][0][0]+('\n只下载根目录主模型及配套文件。' if community.scoped(r.d) else '')+'\n'+community.EXPLAIN+'\n\n保存到 '+str(self.root)+'，继续下载吗？',parent=self.w,default='no'):return
+        return self.begin(r.d['id']-1,r.d if r.d.get('checked') else None)
     def caption(self,d):
         if d.get('id')==20:return '下载整仓' if talk94.profile(d)=='full' else '下载 %d 件'%len(talk94.names(d))
         if d.get('waiting'):return '查看跟踪'
@@ -377,7 +390,7 @@ class Archive:
                 if origin!=self.root or self.busy is not None or self.scanning:
                     return messagebox.showinfo('暂不可用','请重新选择当前目录中的项目。',parent=win)
                 if messagebox.askyesno('核对并补齐',d['name']+'\n将联网获取原清单，读取本地文件并下载缺失内容。继续吗？',default='no',parent=win):
-                    win.destroy();self.begin(d['id']-1,x.d if d['id']==20 else None)
+                    win.destroy();self.begin(d['id']-1,x.d if d['id']==20 or x.d.get('checked') else None)
             self.button(bar,'核对并补齐',recheck).pack(side='left',padx=4)
         self.button(bar,'原始仓库',lambda:webbrowser.open(d['source']),False).pack(side='left',padx=3)
         for i,repo in enumerate(routes.candidates(d)):
@@ -476,7 +489,6 @@ class Archive:
         if self.root and self.root!=root:
             self.reset_sources()
         if self.root!=root:
-            if self.saved_view is not None:self.saved_view.close()
             self.meter=None;self.progress['value']=0;self.route.config(text='免代理下载 · 魔搭中断先重试，未匹配文件可尝试第三方 HF-Mirror。' if self.direct else '魔搭中断会先自动重试，仍失败时由你决定是否改用 HF。下载完成后自动校验。',fg=MUTED)
             for label,val in zip(self.metrics,['0 B/s','—','—','—','待机']):label.config(text=val)
             if self.root is not None:self.talk_key='core';self.talk_observed=None
@@ -491,6 +503,22 @@ class Archive:
         active=[t for t in r['tasks'] if not t.later]
         red=sum(t.level==0 for t in active)
         self.hint.config(text='齐全 %d  /  待办 %d  /  紧急 %d'%(r['ready'],len(active),red),fg='#ffd0a2' if red else '#b4e6d8')
+    def sync_releases(self,tracked):
+        import track93
+        if self.direct or self.scanning or self.busy is not None:return
+        eligible={k:x for k,x in self.items.items() if not self.lane.position(k)}
+        changed=track93.apply(eligible,tracked.get('rows',{}))
+        if changed:
+            self.reset_sources()
+            self.rebuild()
+            self.route.config(text='已更新主列表  '+'、'.join(changed)+'  ·  点击对应下载按钮后才会下载。',fg=GREEN)
+
+    def locate_model(self,tag):
+        self.clear_filters()
+        if tag in shelf.hidden_tags(self.items,self.choices,self.active_tag):self.hidden_view()
+        self.query.set(tag)
+        self.refresh()
+
     def inspect(self):
         if not self.root:return
         import maintenance as m
@@ -548,21 +576,47 @@ class Archive:
         self.settings.grab_set()
     def collection(self):
         if self.root is None and not self.choose():return
-        if self.saved_view is not None:
-            self.saved_view.w.deiconify()
-            self.saved_view.w.lift()
-            self.saved_view.w.focus_set()
-            return
-        if self.busy is None and not self.scanning:self.inspect()
-        self.saved_view=views96.Collection(self)
-    def library(self,focus="",verify=False):
-        if self.root is None and not self.choose():return
-        if self.saved_view is not None:
-            x=self.saved_view.selected()
-            if x and not focus:focus=x.tag
-            self.saved_view.close()
         from dashboard import Dashboard
-        Dashboard(self,focus,verify)
+        return Dashboard(self)
+
+    def check_release(self,r):
+        import track93
+        if self.direct or self.scanning or self.busy is not None or self.release_pending:return
+        if not self.root:
+            if self.choose():self.route.config(text='本地扫描完成后请再点检查更新。')
+            return
+        if not track93.supports(r.d) or r.state!='未下载' or self.lane.position(r.tag):return
+        root,tag=self.root,r.tag
+        self.release_pending=(root,tag)
+        self.route.config(text='正在核对 '+tag+' 的权重、分片和来源，不下载模型。')
+        self.rebuild()
+        def work():
+            try:
+                track93.check_one(root,tag,self.release_stop)
+                result=track93.load(root)
+            except Exception as exc:
+                result=str(exc) or type(exc).__name__
+            self.events.put(('release',(root,tag),result))
+        threading.Thread(target=work,daemon=True).start()
+
+    def finish_release(self,key,result):
+        if self.release_pending!=key:return
+        self.release_pending=None
+        root,tag=key
+        self.rebuild()
+        if self.closing or root!=self.root:return
+        if isinstance(result,str):
+            if self.busy is None:self.route.config(text=tag+' 未能完成核对，保留原下载选项。',fg='#98500f')
+            return messagebox.showinfo('检查更新',result,parent=self.w)
+        if self.busy is not None or self.scanning or self.lane.position(tag):
+            self.checked_at=-100
+            return
+        self.sync_releases(result)
+        x=self.items.get(tag)
+        if x and x.d.get('checked') and x.status=='未下载':
+            self.locate_model(tag)
+            self.route.config(text=tag+' 已核对 '+x.d['repos'][0][1][:8]+' · 请在主列表确认下载。',fg=GREEN)
+
     def draw_lane(self):
         for c in self.queuebar.winfo_children():c.destroy()
         jobs=self.lane.jobs
@@ -740,7 +794,7 @@ class Archive:
         entries={'%02d'%d['id']:d for d in CAT}
         entries['20']=self.talk_item()
         entries.update({r.tag:r.d for r in self.rows if r.offered})
-        entries.update({tag:x.d for tag,x in self.items.items() if '-v' in tag and x.status!='记录异常'})
+        entries.update({tag:x.d for tag,x in self.items.items() if ('-v' in tag or x.d.get('checked') and not self.direct) and x.status!='记录异常'})
         self.reset_sources();key=self.audit_id;ev=self.audit_stop=threading.Event()
         self.audit_size=len(entries);self.audit_running=True
         self.rebuild()
@@ -956,7 +1010,10 @@ class Archive:
             if key!=self.scan_id:continue
             self.scanning=False
             if result is not None:
+                previous=self.items
                 self.items,report,self.choices,self.warning=result
+                if any(x.d.get('checked')!=getattr(previous.get(tag),'d',{}).get('checked')
+                       for tag,x in self.items.items()):self.reset_sources()
                 self.badge(report)
                 if self.warning:
                     self.hint.config(text='显示偏好异常，请检查记录')
@@ -968,6 +1025,8 @@ class Archive:
             self.queue_ready()
         while not self.events.empty():
             mode,frac,msg=self.events.get();j=self.busy
+            if mode=='release':
+                self.finish_release(frac,msg);continue
             if mode=='power':
                 self.power.config(text=msg,fg='#ad381e' if '失败' in msg else GREEN)
                 continue
@@ -1009,14 +1068,16 @@ class Archive:
                 continue
             self.handle_result(mode,frac,msg)
         self.render()
-        if self.saved_view is not None:self.saved_view.sync()
         if self.root and time.monotonic()-getattr(self,'checked_at',-100)>30:
             self.checked_at=time.monotonic()
             try:
                 import watch
                 names=watch.reports(self.root)
                 import track93
-                unread=len(track93.load(self.root).get('alerts',[]))
+                tracked=track93.load(self.root)
+                unread=len(tracked.get('alerts',[]))
+                if not self.scanning and not self.lane.jobs and not self.direct:
+                    self.sync_releases(tracked)
                 self.updates.badge(unread)
                 self.focusbutton.config(text='权重跟踪'+(' · %d'%unread if unread else ''))
                 self.radar.config(text='查新报告 '+names[0][4:6]+'/'+names[0][6:8] if names else '自动查新')
@@ -1029,6 +1090,7 @@ class Archive:
             try:
                 if not views96.confirm_exit(self):return
             finally:self.confirming_close=False
+        self.release_stop.set()
         self.updates.ev.set()
         self.audit_stop.set()
         self.exit_resume=self.busy is not None and not self.pause.is_set() and not self.cancel_tag

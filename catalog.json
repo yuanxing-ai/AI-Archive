@@ -912,15 +912,15 @@
   "id": 39,
   "name": "Huihui Qwen4 35B · 中文优化降拒答版",
   "p": "P0",
-  "size": "0",
+  "size": "39.1",
   "category": "社区改版",
-  "note": "ZhStyle + MLFix · 跟踪首发，优先 Q4_K_M",
-  "reason": "追踪本仓库完整主权重。只有说明文件、视觉投影或部分分片时保留等待状态。首次发布后在「权重跟踪」中核对，再确认另存。未匹配指定格式时仅提醒。",
-  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/4fe9daf83b3aaf47d6ad9e12ee013b52c72c5bbd",
+  "note": "ZhStyle + MLFix · Q4_K_M 双片",
+  "reason": "基于 ZhStyle + MLFix 合并版的社区降拒答模型。只取 Q4_K_M 两片，请保留原文件名并放在同一目录。若魔搭没有匹配文件，使用 HF 可能消耗约 39 GB 代理流量。",
+  "source": "https://huggingface.co/huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF/tree/43de26f56594de46d0c96d6a91f43872819c0ab8/Q4_K_M",
   "repos": [
    [
     "huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF",
-    "4fe9daf83b3aaf47d6ad9e12ee013b52c72c5bbd",
+    "43de26f56594de46d0c96d6a91f43872819c0ab8",
     "Models/Community/Huihui-Qwen4-ZhStyle-MLFix-Q4_K_M"
    ]
   ],
@@ -932,7 +932,10 @@
   "license": "见发布页",
   "base_model": "huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged",
   "focus93": true,
-  "keep_names": [],
-  "waiting": true
+  "keep_names": [
+   "Q4_K_M/Qwen4-35B-A3B-ZhStyle-MLFix-Merged-Q4_K_M-00001-of-00002.gguf",
+   "Q4_K_M/Qwen4-35B-A3B-ZhStyle-MLFix-Merged-Q4_K_M-00002-of-00002.gguf"
+  ],
+  "waiting": false
  }
 ]
