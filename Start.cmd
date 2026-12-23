@@ -10,6 +10,7 @@ if not exist "catalog_store.py" goto unpack
 if not exist "public_catalog.py" goto unpack
 if not exist "update_ui.py" goto unpack
 if not exist "direct101.py" goto unpack
+if not exist "model_updates.py" goto unpack
 if not exist "catalog.json" goto unpack
 if not exist "community.py" goto unpack
 if not exist "vault9.py" goto unpack

@@ -260,12 +260,18 @@ def check_update(x,ev,persist=True):
         if community.badge(d):files+=e.repository(spec[0],'main',spec[2],meta=meta)
         else:files+=e.repository(spec[0],'main',spec[2])
     e.stopcheck(ev)
+    data=compare_manifest(d,x.root,x.rows,files,meta)
+    if not persist:return data
+    x.save(update=data,baseline=stamp(x.rows))
+    return x.label+' · '+data['status']+'\n'+data['detail']+'\n本次另存约 %.2f GB'%(data['size']/1e9)
+
+def compare_manifest(d,root,rows,files,meta):
     files=community.select(d,files)
     if community.badge(d) and community.mixed(files):raise e.Invalid('上游含多个量化规格，请查看发布页逐项评估。')
-    remote=validate(x.root,[dict(path=f.rel,bytes=f.size,url=f.url,digest=f.digest) for f in files])
+    remote=validate(root,[dict(path=f.rel,bytes=f.size,url=f.url,digest=f.digest) for f in files])
     ids=revisions(d,remote)
     if not ids:raise e.Invalid('未取得可靠的版本号')
-    old={r['path']:r for r in x.rows};new={r['path']:r for r in remote}
+    old={r['path']:r for r in rows};new={r['path']:r for r in remote}
     changed=[];unknown=[]
     for k in sorted(set(old)|set(new)):
         a,b=old.get(k),new.get(k)
@@ -288,11 +294,8 @@ def check_update(x,ev,persist=True):
     if d['id']==20:detail=talk94.title(d)+' · '+detail
     elif d.get('focus93'):detail='只比对选定规格。'+detail
     elif d.get('keep_names'):detail='仅比对 05 指定的 4 件。'+detail
-    data=dict(at=today(),status=status,detail=detail,ids=ids,size=sum(f.size for f in files),
+    return dict(at=today(),status=status,detail=detail,ids=ids,size=sum(f.size for f in files),
               changes=changed,unknown=unknown,meta=meta)
-    if not persist:return data
-    x.save(update=data,baseline=stamp(x.rows))
-    return x.label+' · '+status+'\n'+detail+'\n本次另存约 %.2f GB'%(data['size']/1e9)
 
 def move_check(root,create,ev,report):
     index=e.safe(root,MOVE)
@@ -338,30 +341,6 @@ def export(root,items):
                 x.meta.get('verified',''),x.meta.get('verdict',''),x.test,x.update.get('at',''),x.update.get('status',''),
                 ' '.join(revisions(x.d,x.rows)),x.meta.get('note',''),' | '.join(actual_folders(x)),x.record,' | '.join(x.issues)]))
     return dest
-
-PUBLISHERS=('deepseek-ai','Qwen')
-def releases(ev):
-    """Small manual query. Only return validated public repository names."""
-    found=[];problems=[]
-    known={a.lower() for d in e.CAT for a,_,_ in d.get('repos',[])}
-    for org in PUBLISHERS:
-        e.stopcheck(ev)
-        try:
-            with e.request('https://huggingface.co/api/models?author='+org+'&sort=createdAt&direction=-1&limit=20') as fp:
-                data=json.loads(fp.read(4*1024**2))
-            if not isinstance(data,list):raise ValueError('响应不是仓库列表')
-            count=0
-            for r in data[:20]:
-                if not isinstance(r,dict):continue
-                repo=str(r.get('id') or r.get('modelId') or '')
-                if not re.fullmatch(re.escape(org)+r'/[A-Za-z0-9][A-Za-z0-9._-]{0,95}',repo,re.I):continue
-                created=str(r.get('createdAt',''))[:10]
-                found.append((repo,created if re.fullmatch(r'\d{4}-\d{2}-\d{2}',created) else '—','清单已有' if repo.lower() in known else '候选'))
-                count+=1
-            if not count:problems.append(org+' 无结果')
-        except (ValueError,OSError,e.Invalid,e.http.client.HTTPException) as ex:
-            problems.append(org+' 获取失败 '+str(ex)[:70])
-    return found,problems
 
 def duplicates(items):
     groups={}

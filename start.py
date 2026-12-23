@@ -12,6 +12,8 @@ from engine import CAT,run,Stopped,Invalid,DEFAULT_RESERVE_GB,LOW_SPACE_BYTES
 from monitor import Meter,keep_awake,rate_text,size_text,duration
 import time
 import shelf
+import model_updates as updates
+import inventory as inv
 import views96
 import talk94
 import queue95
@@ -61,11 +63,15 @@ class Archive:
         bar=tk.Frame(w,padx=18,pady=10,bg=BG);bar.pack(fill='x')
         self.pick=self.button(bar,'选择保存位置',self.choose);self.pick.pack(side='left')
         self.openbtn=self.button(bar,'打开目录',self.openfolder,False);self.openbtn.pack(side='right')
+        self.sync_button=self.button(bar,'同步清单',lambda:self.public.sync())
+        self.sync_button.pack(side='right',padx=6)
+        self.version_button=self.button(bar,'全部检查更新',self.check_all,False)
+        self.version_button.pack(side='right')
+        self.discover_button=self.button(bar,'发现新模型',self.discover,False)
+        self.discover_button.pack(side='right',padx=6)
         self.location=tk.Label(bar,text='选择外置盘或文件夹，自动建立 AI-Archive 目录',anchor='w',bg=BG,fg=FG)
         self.location.pack(side='left',padx=10,fill='x',expand=True)
         bar=tk.Frame(w,padx=18,pady=6,bg='white');bar.pack(fill='x')
-        self.sync_button=self.button(bar,'同步清单',lambda:self.public.sync(),False)
-        self.sync_button.pack(side='left',padx=(0,10))
         self.condition=tk.StringVar(value=shelf.ANY)
         tips.note(ttk.Combobox(bar,state='readonly',textvariable=self.filter,values=shelf.FILTERS,width=10),
             '按本盘状态筛选。未下载排除排队、断点和跟踪首发项。查新有变化仅显示上次查到的权重或配置等变化。').pack(side='left')
@@ -171,6 +177,9 @@ class Archive:
         self.cv.yview_moveto(pos)
     def rebuild(self):
         self.draw_lane()
+        self.version_button.config(text='取消检查' if self.release_pending else '全部检查更新')
+        for btn in (self.discover_button,self.saved_button):
+            btn.config(state='disabled' if self.release_pending else 'normal')
         for c in self.cards:c.destroy()
         self.cards=[];self.actions=[];self.status=[]
         self.rows=shelf.rows(self.items,self.choices,self.active_tag,self.live)
@@ -223,11 +232,18 @@ class Archive:
                 hide=self.button(row,'隐藏',lambda x=r:self.visibility(x),False)
                 hide.config(padx=6);hide.pack(side='right',padx=2)
                 if locked or self.warning:hide.config(state='disabled')
-            if not self.direct and not r.extra and not r.hidden and not pos and d.get('focus93') and r.state=='未下载':
-                check=self.button(row,'检查更新',lambda x=r:self.check_release(x),False)
+            if r.checkable and not pos:
+                if r.changed and r.update.get('ids'):
+                    check=self.button(row,'查看新版',lambda x=r:self.view_update(x))
+                else:
+                    check=self.button(row,'检查更新',lambda x=r:self.check_release(x),False)
                 check.config(padx=6);check.pack(side='right',padx=2)
                 if locked or self.release_pending or self.warning=='scan':check.config(state='disabled')
-                if self.release_pending==(self.root,r.tag):self.actions[-1].config(state='disabled')
+                if self.release_pending in ((self.root,r.tag),(self.root,'*')):self.actions[-1].config(state='disabled')
+            elif not pos and not r.hidden and not r.active and not community.tracked(d).get('repos'):
+                fixed=tk.Label(row,text='固定文件',fg=MUTED,bg=bg,padx=6)
+                fixed.pack(side='right',padx=2)
+                tips.note(fixed,'此项按固定文件或工具包下载，没有可比对的仓库版本。可点「详情」查看原始发布页。')
             color='#ac4c1d' if r.x and r.x.issues else MUTED if r.state=='未下载' else GREEN
             status='跟踪首发' if d.get('waiting') and not r.extra else r.state
             if r.d.get('checked') and status=='未下载':status='可下载'
@@ -330,7 +346,7 @@ class Archive:
             if not self.audit:return '请在「设置 → 检测来源」中预检，再按魔搭来源筛选。'
             if len(self.audit)<self.audit_size:return '目前没有匹配项。预检尚未覆盖所有项目，可重新检测来源。'
         if group==shelf.ANY and not self.query.get().strip():
-            if choice=='查新有变化':return '暂无权重或配置变化记录。可在「管理」中检查更新。'
+            if choice=='查新有变化':return '暂无权重或配置变化记录。可在主列表点击「全部检查更新」。'
             if choice=='队列中':return '队列为空。加入任务后，可在这里查看下载、暂停和等待中的项目。'
         return '暂无匹配项目。可调整筛选条件，或在搜索框中按 Esc 重置。'
     def refresh(self,*args):
@@ -579,24 +595,75 @@ class Archive:
         from dashboard import Dashboard
         return Dashboard(self)
 
+    def discover(self):
+        if self.root is None and not self.choose():return
+        from watch_ui import Review
+        dialog=Review(self)
+        try:dialog.manual(discover_only=True)
+        except Exception as ex:dialog.error(ex)
+
+    def view_update(self,r):
+        if self.release_pending or not r.changed:return
+        u=r.update
+        try:
+            d=inv.edition(inv.base_model(r.d),u['ids'])
+            info=updates.summary(u)
+            available=not self.direct or all(direct101.index(spec) for spec in d['repos'])
+        except (Invalid,KeyError,TypeError,ValueError,IndexError,OSError):
+            return self.check_release(r)
+        existing=d['edition'] in self.items or self.lane.position(d['edition'])
+        box=tk.Toplevel(self.w)
+        box.title('查看新版');box.transient(self.w)
+        def go(callback):
+            box.destroy()
+            callback()
+        text='保留原收藏，另存到 Versions 目录。' if available else '免代理版尚无此提交的可信清单，请先同步清单或使用 All 版。'
+        if existing:text='此版本已在主列表或队列中，无需重复下载。'
+        tk.Label(box,text=r.name+'\n\n'+info+'\n\n'+text,justify='left',wraplength=505,padx=20,pady=20).pack()
+        bar=tk.Frame(box,padx=16,pady=12);bar.pack(fill='x')
+        self.button(bar,'关闭',box.destroy,False).pack(side='right')
+        self.button(bar,'检查更新',lambda:go(lambda:self.check_release(r)),False).pack(side='left')
+        def download():
+            if self.items.get(r.tag) is not r.x or r.x.update!=u or self.lane.position(r.tag):return
+            self.begin(d['id']-1,d)
+        if existing:self.button(bar,'定位版本',lambda:go(lambda:self.locate_model(d['edition']))).pack(side='right',padx=6)
+        elif available:self.button(bar,'下载新版',lambda:go(download)).pack(side='right',padx=6)
+        box.grab_set()
+
+    def check_all(self):
+        if self.release_pending:
+            self.release_stop.set()
+            self.route.config(text='正在取消检查…')
+            return
+        self.check_release(None)
+
     def check_release(self,r):
-        import track93
-        if self.direct or self.scanning or self.busy is not None or self.release_pending:return
+        if self.release_pending:return
+        if self.scanning or self.busy is not None or self.warning=='scan':
+            return messagebox.showinfo('检查更新','请先暂停下载，确认本地目录扫描成功后再检查。',parent=self.w)
         if not self.root:
             if self.choose():self.route.config(text='本地扫描完成后请再点检查更新。')
             return
-        if not track93.supports(r.d) or r.state!='未下载' or self.lane.position(r.tag):return
-        root,tag=self.root,r.tag
-        self.release_pending=(root,tag)
-        self.route.config(text='正在核对 '+tag+' 的权重、分片和来源，不下载模型。')
+        targets=[x for x in self.rows if x.x and x.checkable and not self.lane.position(x.tag)
+                 and (r is None or x.tag==r.tag)]
+        if not targets:return messagebox.showinfo('检查更新','没有可比对的仓库。固定文件、隐藏、排队或未完成项将跳过。',parent=self.w)
+        if r is None or self.direct:
+            prompt=('检查 %d 项，含已收藏和未下载的仓库，不受筛选影响。跳过隐藏、排队、未完成和固定文件项。'%len(targets)
+                    if r is None else '检查 '+r.name)
+            if not messagebox.askyesno('检查更新',prompt+'\n将访问魔搭和 HF 公开元数据，可能使用代理流量。不下载权重，不调用 Codex。继续吗？',parent=self.w,default='no'):return
+        root=self.root
+        key=self.release_pending=(root,r.tag if r else '*')
+        self.check_targets={x.tag:(x.x,x.scope,inv.stamp(x.x.rows)) for x in targets}
+        ev=self.release_stop=threading.Event()
+        self.route.config(text='正在核对仓库版本、分片和来源，不下载模型。')
         self.rebuild()
         def work():
             try:
-                track93.check_one(root,tag,self.release_stop)
-                result=track93.load(root)
-            except Exception as exc:
-                result=str(exc) or type(exc).__name__
-            self.events.put(('release',(root,tag),result))
+                result=updates.inspect_rows(root,targets,self.direct,ev,
+                    lambda text:self.events.put(('release_progress',key,text)))
+            except Stopped:result='检查已取消。'
+            except Exception as exc:result=str(exc) or type(exc).__name__
+            self.events.put(('release',key,result))
         threading.Thread(target=work,daemon=True).start()
 
     def finish_release(self,key,result):
@@ -605,17 +672,53 @@ class Archive:
         root,tag=key
         self.rebuild()
         if self.closing or root!=self.root:return
-        if isinstance(result,str):
-            if self.busy is None:self.route.config(text=tag+' 未能完成核对，保留原下载选项。',fg='#98500f')
-            return messagebox.showinfo('检查更新',result,parent=self.w)
-        if self.busy is not None or self.scanning or self.lane.position(tag):
+        if self.release_stop.is_set():
+            self.route.config(text='检查已取消。')
+            return
+        if isinstance(result,str):return messagebox.showinfo('检查更新',result,parent=self.w)
+        if self.busy is not None or self.scanning:
             self.checked_at=-100
             return
-        self.sync_releases(result)
-        x=self.items.get(tag)
-        if x and x.d.get('checked') and x.status=='未下载':
-            self.locate_model(tag)
-            self.route.config(text=tag+' 已核对 '+x.d['repos'][0][1][:8]+' · 请在主列表确认下载。',fg=GREEN)
+        changes,tracked,errors=result
+        current={r.tag:r for r in self.rows}
+        notes=[];changed=[]
+        for k in list(changes)+list(tracked):
+            r=current.get(k)
+            item,scope,stamp=self.check_targets[k]
+            if (not r or r.x is not item or not r.checkable or r.scope!=scope
+                    or self.lane.position(k) or inv.stamp(item.rows)!=stamp):
+                errors.append(k+' 状态已变化，跳过。')
+                tracked.pop(k,None)
+                continue
+            if k in tracked:
+                t=tracked[k]
+                checked=t['release']['rev']
+                note='%s · %s · %.2f GB · %s'%(k,checked[:8],t['size']/1e9,t['source'])
+                if item.d['repos'][0][1]!=checked:changed.append(k+' 下载选项已更新')
+            else:
+                u=changes[k]
+                try:item.save(update=u,baseline=stamp)
+                except (OSError,Invalid):
+                    errors.append(k+' 未能保存检查结果。')
+                    continue
+                note=k+'  '+updates.summary(u)
+                if r.changed:changed.append(k+' '+u['status'])
+            notes.append(note)
+        if tracked:self.sync_releases({'rows':tracked})
+        self.rebuild()
+        if tag!='*' and notes:
+            if tag in tracked:
+                self.locate_model(tag)
+                self.route.config(text=notes[0]+' · 请在主列表确认下载。',fg=GREEN)
+                return
+            if changed:return self.view_update(current[tag])
+            text=notes[0]
+        else:
+            text='已核对 %d 项，变化 %d 项，未完成 %d 项。'%(len(notes),len(changed),len(errors))
+            if changed:text+='\n'+'、'.join(changed)+'\n需要另存的版本可筛选「查新有变化」，点击「查看新版」。'
+        if errors:text+='\n'+'\n'.join(errors[:8])+('\n其余 %d 项未完成。'%(len(errors)-8) if len(errors)>8 else '')
+        self.route.config(text=text.splitlines()[0],fg=GREEN if not errors else '#98500f')
+        messagebox.showinfo('检查更新',text,parent=self.w)
 
     def draw_lane(self):
         for c in self.queuebar.winfo_children():c.destroy()
@@ -1025,6 +1128,9 @@ class Archive:
             self.queue_ready()
         while not self.events.empty():
             mode,frac,msg=self.events.get();j=self.busy
+            if mode=='release_progress':
+                if self.release_pending==frac and not self.release_stop.is_set():self.route.config(text=msg)
+                continue
             if mode=='release':
                 self.finish_release(frac,msg);continue
             if mode=='power':

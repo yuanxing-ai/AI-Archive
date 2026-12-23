@@ -79,6 +79,13 @@ def collect(root,opts,ev,notice):
     cfg,items,result=m.inspect(root,opts['floor'],ev)
     reviews=retention.review(items);problems=[];findings=[];seen=set();known=set();counts={}
     in_progress=set();skipped=[];checked=0;success=0
+    discover=opts.get('discover_only',False)
+    if discover:
+        known.update(repo.lower() for d in e.CAT for repo,_,_ in d.get('repos',[]))
+        for d in e.CAT:
+            for _,url,*_ in d.get('files',[]):
+                if url.startswith('https://huggingface.co/'):
+                    known.add('/'.join(url.split('/')[3:5]).lower())
     known.add(community.ATOMIC.lower())
     known.update(community.CURATED)
     for x in items.values():
@@ -92,7 +99,7 @@ def collect(root,opts,ev,notice):
         if ids:in_progress.add((family,tuple(ids)))
     for tag,x in items.items():
         e.stopcheck(ev)
-        if not x.record or not x.d.get('repos'):continue
+        if discover or not x.record or not x.d.get('repos'):continue
         notice('比较库存  '+x.label)
         try:
             u=inv.check_update(x,ev,persist=False)
@@ -120,7 +127,7 @@ def collect(root,opts,ev,notice):
     hits=0;searched=0;tracked=0
     if opts.get('community'):
         for d in community.CURATED.values():
-            if d.get('waiting'):continue
+            if discover or d.get('waiting'):continue
             if any(x.d['id']==d['id'] and x.status!='未下载' for x in items.values()):continue
             e.stopcheck(ev);notice('比对未收藏的清单版本  '+d['name'])
             try:
@@ -189,7 +196,7 @@ def collect(root,opts,ev,notice):
             offline=providers9.check(vault9.plan(root,items,ev),ev,notice)
         except e.Stopped:raise
         except Exception:offline='离线保障检查未完成，请打开保障中心复核。'
-    return dict(offline=offline,at=inv.today(),checked=checked,community_searches=searched,community_hits=hits,community_tracked=tracked,success=success,authors=opts['authors'],skipped=skipped,problems=problems,
+    return dict(discover_only=discover,offline=offline,at=inv.today(),checked=checked,community_searches=searched,community_hits=hits,community_tracked=tracked,success=success,authors=opts['authors'],skipped=skipped,problems=problems,
                 extra=remaining,findings=findings,reviews=reviews,free=result['stats']['free'],floor=opts['floor'],
                 summary='',ai=False),result,cfg
 

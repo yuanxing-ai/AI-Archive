@@ -76,7 +76,28 @@ class Row:
         if self.x and self.x.rows:return self.x.total/1e9
         return 0 if self.extra else float(self.d['size'].split('–')[-1])
     @property
+    def checkable(self):
+        return (not (self.offered or self.hidden or self.active or self.d.get('extend94'))
+                and bool(community.tracked(self.d).get('repos'))
+                and (not self.x or may_hide(self.x)))
+    @property
+    def scope(self):
+        d=community.tracked(self.d)
+        return inv.stamp([d.get('repos'),d.get('keep_names'),d.get('talk94')])
+    @property
+    def update(self):
+        if not self.x or not (available(self.x) or self.state=='未下载'):return {}
+        u=self.x.update
+        return u if 'scope' not in u or u['scope']==self.scope else {}
+    @property
+    def changed(self):
+        return self.update.get('status') in ('权重有变化','配置等变化')
+    @property
     def subtitle(self):
+        if self.changed and self.update.get('ids'):
+            u=self.update
+            return '%s · %s · %.2f GB  %s'%(u['status'],u['ids'][0][:8],u['size']/1e9,u.get('source',''))
+
         if self.linked:return '另有清单推荐版本 · 点详情查看'
         if self.public:return ('推荐另存 · ' if self.offered else '公共建议 · ')+self.public['advice']
         if self.extra and self.state=='记录异常':return '点「查看问题」检查版本记录'
@@ -130,7 +151,7 @@ class Row:
         elif choice=='待校验':ok=self.state in ('齐全待校验','待校验')
         elif choice=='有异常':ok=self.state in ('记录异常','文件异常','校验异常','有文件待认领')
         elif choice=='查新有变化':
-            ok=available(self.x) and self.x.update.get('status') in ('权重有变化','配置等变化')
+            ok=self.changed
         else:ok=self.condition(choice,audit)
         if ok and not self.condition(group,audit):return False
         if not ok:return False

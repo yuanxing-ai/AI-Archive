@@ -55,6 +55,18 @@ class BasicReview(unittest.TestCase):
         self.download.assert_not_called()
         self.assertEqual(len(watch.reports(self.root)),3)
 
+    def test_discovery_skips_catalog_and_version_comparisons(self):
+        known=e.CAT[1]['repos'][0][0]
+        with patch.object(watch,'public',return_value=[(known,'2026-12-01'),('Qwen/Test','2026-12-02')]), \
+             patch.object(watch.inv,'check_update') as compare,patch.object(watch,'catalog_changes') as compare_catalog:
+            r=watch.research(self.root,dict(self.opts,discover_only=True),self.ev)
+        self.assertTrue(r['discover_only'])
+        self.assertEqual([f['repos'] for f in r['findings']],[['Qwen/Test']])
+        compare.assert_not_called()
+        compare_catalog.assert_not_called()
+        self.cli.assert_not_called()
+        self.download.assert_not_called()
+
     def test_classification_and_minimal_copy(self):
         r=watch.research(self.root,self.opts,self.ev)
         f=r['findings'][0]

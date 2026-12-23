@@ -247,9 +247,14 @@ class Review:
         if self.ask('停用本机的每周查新？历史报告保留，已经开始的分析可能仍会完成。'):
             try:sched.disable()
             finally:self.schedule_status()
-    def manual(self):
+    def manual(self,discover_only=False):
         opts=self.opts()
-        if not self.consent(False,opts):return
+        if discover_only:
+            opts.update(discover_only=True,spotlight=False,offline=False,codex=False)
+            scope='、'.join(opts['authors'])+(' 和社区关键词' if opts['community'] else '')
+            if not self.ask('在 Hugging Face 查找近 30 天发布、尚未列入清单或收藏的模型。\n范围包括 '+scope+
+                            '。可在「定期检查设置」调整。\n只查公开元数据，可能使用代理流量。不调用 Codex，不下载模型。开始吗？'):return
+        elif not self.consent(False,opts):return
         def run():
             with sched.exclusive():return w.research(self.root,opts,self.ev,lambda s:self.q.put(('progress',s)))
         self.work('review',run)
@@ -264,7 +269,7 @@ class Review:
             r=self.current=w.load(w.bucket(self.root),self.log.get(),{})
             self.findings=r['findings'];self.ignored=w.load(w.bucket(self.root),'ignored.json',{})
             label=r['at']+('（复用 '+r['source_at']+'）' if r.get('source_at') else '')
-            display(self.intro,'%s　已比对 %d 份记录　来源异常 %d 项　%s\n%s'%(label,r['checked'],len(r['problems']),'Codex 已分析' if r['ai'] else '基础查新' if r.get('mode')=='basic' else '基础报告 · AI 未完成',r['summary']+'\n'+r.get('offline','')+'\n'+'\n'.join(r.get('warnings',[]))))
+            display(self.intro,'%s　已比对 %d 份记录　来源异常 %d 项　%s\n%s'%(label,r['checked'],len(r['problems']),'Codex 已分析' if r['ai'] else '新模型发现' if r.get('discover_only') else '基础查新' if r.get('mode')=='basic' else '基础报告 · AI 未完成',r['summary']+'\n'+r.get('offline','')+'\n'+'\n'.join(r.get('warnings',[]))))
             for j,f in enumerate(self.findings):
                 self.candidates.insert('','end',iid=str(j),values=(f['kind'],'已忽略' if w.key(f) in self.ignored else f['rating'],
                      community.report_badge(f)+' + '.join(f['repos']),gb(f['size']),'+'.join(x[:9] for x in f['ids'])))

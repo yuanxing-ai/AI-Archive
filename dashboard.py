@@ -67,8 +67,7 @@ class Dashboard:
             return btn
         head=strip('#123e41',pad=10)
         tk.Label(head,text='我的收藏',fg='white',bg='#123e41',font=(FONT,15,'bold')).pack(side='left',padx=5)
-        self.check_btn=b(head,'批量查新',lambda:self.batch(True),True)
-        self.verify_btn=b(head,'全部校验',lambda:self.batch(False))
+        self.verify_btn=b(head,'全部校验',self.verify_all)
         self.tools_btn=b(head,'工具',self.tools)
         self.stats=tk.Label(head,fg='#c3eee2',bg='#123e41',anchor='e')
         self.stats.pack(side='right',padx=4,fill='x',expand=True)
@@ -161,10 +160,9 @@ class Dashboard:
         self.detail_btn.config(state='normal' if x and not self.running else 'disabled')
         self.open_btn.config(state='normal' if x and not self.running else 'disabled')
         self.verify_btn.config(state='normal' if free and self.saved() else 'disabled')
-        self.check_btn.config(state='normal' if free and any(x.d.get('repos') for x in self.saved()) else 'disabled')
         self.tools_btn.config(state='normal' if free else 'disabled')
         reason='任务运行中，我的收藏只供浏览。' if not free else '没有适用的已下载项目。'
-        for btn in (self.verify_btn,self.check_btn,self.tools_btn):tips.note(btn,disabled=reason)
+        for btn in (self.verify_btn,self.tools_btn):tips.note(btn,disabled=reason)
         for btn in (self.detail_btn,self.open_btn):tips.note(btn,disabled='请先选中已下载的收藏。')
 
     def saved(self):
@@ -203,8 +201,7 @@ class Dashboard:
 
     def tool_actions(self):
         return [('导出库存',self.export),('查重复',self.find_dups),
-                ('制作迁盘清单',lambda:self.migrate(True)),('核对迁盘',lambda:self.migrate(False)),
-                ('查询新模型',lambda:self.task('查询 DeepSeek 和 Qwen 发布账号',lambda:('release',inv.releases(self.ev))))]
+                ('制作迁盘清单',lambda:self.migrate(True)),('核对迁盘',lambda:self.migrate(False))]
 
     def menu(self,actions,x,y):
         if self.running or self.readonly or not actions:return
@@ -289,38 +286,20 @@ class Dashboard:
             return ('dups',data)
         self.task('查找可能重复的大文件',work)
     def report_window(self,msg):
-        import webbrowser
-        kind,data=msg
+        _,data=msg
         win=tk.Toplevel(self.w);win.geometry('730x470');win.transient(self.w)
-        win.title('新模型 · 发布账号' if kind=='release' else '疑似重复的大文件')
+        win.title('疑似重复的大文件')
         def close():
             win.destroy();self.w.grab_set()
         win.protocol('WM_DELETE_WINDOW',close);win.grab_set()
         bar=ttk.Frame(win,padding=8);bar.pack(fill='x',side='bottom')
         self.owner.button(bar,'关闭',close,False).pack(side='right')
-        if kind=='release':
-            rows,problems=data
-            tk.Label(win,text='每个账号最多 20 项。创建日期仅作参考，候选项目尚未做收藏评估。\n'+
-                     ('\n'.join(problems) if problems else '双击查看仓库。不会自动下载或替换收藏。'),anchor='w',justify='left',padx=10,pady=7).pack(fill='x')
-            for org in inv.PUBLISHERS:
-                self.owner.button(bar,org+' 主页',lambda o=org:webbrowser.open('https://huggingface.co/'+o),False).pack(side='left',padx=3)
-            t=ttk.Treeview(win,columns=('repo','date','status'),show='headings',selectmode='browse',style='Stock.Treeview')
-            for k,head,w in [('repo','发布账号 / 仓库',460),('date','创建日期',110),('status','收藏清单',98)]:
-                t.heading(k,text=head);t.column(k,width=w)
-            scroll=ttk.Scrollbar(win,command=t.yview);scroll.pack(side='right',fill='y');t.config(yscrollcommand=scroll.set)
-            t.pack(fill='both',expand=True)
-            for j,row in enumerate(rows):t.insert('','end',iid=str(j),values=row)
-            def open_selected(event=None):
-                if t.selection():webbrowser.open('https://huggingface.co/'+rows[int(t.selection()[0])][0])
-            t.bind('<Double-1>',open_selected)
-            self.owner.button(bar,'打开所选仓库',open_selected).pack(side='left',padx=5)
-        else:
-            text=tk.Text(win,wrap='word',font=(FONT,10),padx=12,pady=10)
-            sb=ttk.Scrollbar(win,command=text.yview);sb.pack(side='right',fill='y');text.config(yscrollcommand=sb.set)
-            text.pack(fill='both',expand=True)
-            text.insert('end','仅按记录哈希和现有大小筛选 ≥10 MB 文件。不同版本可能都依赖这些文件，请保留原件。\n')
-            for n,paths in data:text.insert('end','\n'+size_text(n)+' × '+str(len(paths))+'\n'+'\n'.join(paths)+'\n')
-            text.config(state='disabled')
+        text=tk.Text(win,wrap='word',font=(FONT,10),padx=12,pady=10)
+        sb=ttk.Scrollbar(win,command=text.yview);sb.pack(side='right',fill='y');text.config(yscrollcommand=sb.set)
+        text.pack(fill='both',expand=True)
+        text.insert('end','仅按记录哈希和现有大小筛选 ≥10 MB 文件。不同版本可能都依赖这些文件，请保留原件。\n')
+        for n,paths in data:text.insert('end','\n'+size_text(n)+' × '+str(len(paths))+'\n'+'\n'.join(paths)+'\n')
+        text.config(state='disabled')
     def details(self):
         x=self.selected()
         if not x:return
@@ -338,22 +317,21 @@ class Dashboard:
     def check(self):
         x=self.selected()
         if x:self.task('正在查询原仓库',lambda:inv.check_update(x,self.ev))
-    def batch(self,online):
-        targets=[x for x in self.saved() if not online or x.d.get('repos')]
+    def verify_all(self):
+        targets=self.saved()
         if not targets:return self.alert('没有符合条件的完成记录。')
-        s='联网查询同一仓库的 main 分支' if online else '完整读取待核对文件，合计 '+size_text(sum(x.total for x in targets))
+        s='完整读取待核对文件，合计 '+size_text(sum(x.total for x in targets))
         if not self.confirm('共 %d 项。'%len(targets)+s+'，继续吗？'):return
         def work():
             failed=[];counts=inv.Counter()
             for i,x in enumerate(targets,1):
                 e.stopcheck(self.ev);self.events.put(('progress',100*(i-1)/len(targets),'%d/%d  '%(i,len(targets))+x.label))
                 try:
-                    if online:inv.check_update(x,self.ev);counts[x.update['status']]+=1
-                    else:inv.verify(x,self.ev,self.report);counts[x.meta['verdict']]+=1
+                    inv.verify(x,self.ev,self.report);counts[x.meta['verdict']]+=1
                 except e.Stopped:raise
                 except Exception as ex:failed.append(x.label+'  '+str(ex))
             return '  ·  '.join(k+' '+str(v) for k,v in counts.items())+'\n失败 %d 项\n'%len(failed)+'\n'.join(failed[:6])
-        self.task('批量检查',work)
+        self.task('全部校验',work)
     def stage(self):
         x=self.selected()
         if self.running or self.action_label(x)!='下载新版':return

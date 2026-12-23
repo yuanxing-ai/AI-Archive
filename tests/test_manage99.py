@@ -52,9 +52,9 @@ class Management(unittest.TestCase):
         self.h.click('04');self.h.idle()
         m=self.manage()
         self.assertEqual(m.selected().tag,'04')
-        self.assertEqual(set(ui.commands(m.w))-{'取消任务'},{'刷新','查看明细','打开模型目录','工具','批量查新','全部校验'})
-        self.assertEqual(m.check_btn.cget('state'),'normal')
-        self.assertEqual(set(dict(m.tool_actions())),{'查询新模型','核对迁盘','制作迁盘清单','导出库存','查重复'})
+        self.assertEqual(set(ui.commands(m.w))-{'取消任务'},{'刷新','查看明细','打开模型目录','工具','全部校验'})
+        self.assertNotIn('批量查新',ui.commands(m.w))
+        self.assertEqual(set(dict(m.tool_actions())),{'核对迁盘','制作迁盘清单','导出库存','查重复'})
         actions=dict(m.item_actions(m.selected()))
         self.assertEqual(set(actions),{'编辑资料','校验选中','检查更新'})
         actions['编辑资料']()
@@ -69,7 +69,7 @@ class Management(unittest.TestCase):
     def test_empty_selection(self):
         m=self.manage()
         self.assertIsNone(m.selected())
-        for btn in (m.detail_btn,m.check_btn,m.verify_btn):self.assertEqual(btn.cget('state'),'disabled')
+        for btn in (m.detail_btn,m.verify_btn):self.assertEqual(btn.cget('state'),'disabled')
         self.assertEqual(m.tools_btn.cget('state'),'normal')
         self.assertEqual(m.item_actions(None),[])
         m.close();self.h.idle()
@@ -78,7 +78,7 @@ class Management(unittest.TestCase):
         self.a.busy=1
         m=self.manage()
         self.assertEqual(m.detail_btn.cget('state'),'normal')
-        for btn in (m.tools_btn,m.check_btn,m.verify_btn):self.assertEqual(btn.cget('state'),'disabled')
+        for btn in (m.tools_btn,m.verify_btn):self.assertEqual(btn.cget('state'),'disabled')
         self.assertFalse(m.save())
         self.a.busy=None
         m.close();self.h.idle()
