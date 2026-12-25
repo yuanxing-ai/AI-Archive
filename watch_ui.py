@@ -347,6 +347,8 @@ class Review:
         if self.busy:return
         self.ev.clear();self.busy=True;self.status.config(text='正在核对…');self.stop.config(state='normal')
         for b in self.actions:b.config(state='disabled')
+        from monitor import awake_task
+        @awake_task
         def job():
             try:self.q.put((kind,fn()))
             except e.Stopped:self.q.put(('cancel',None))

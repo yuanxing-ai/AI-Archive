@@ -33,18 +33,31 @@ def available(x):
 def may_hide(x):
     return bool(x and (available(x) or (x.status=='未下载' and not (x.count or x.partial or x.record or x.rows or x.issues))))
 
+def may_hide_tag(items,tag):
+    if not may_hide(items.get(tag)):return False
+    if tag=='09':
+        return all(may_hide(x) for key,x in items.items() if key.startswith('09-v'))
+    return True
+
 def hidden_tags(items,choices,active=None):
     # The known 1017 -> 1214 transition is deliberately narrow. Other families
     # require an explicit preference. A newly detected issue overrides hiding.
     newer=items.get(REPLACEMENT)
     auto=available(newer) and newer.status=='校验通过'
-    return {key for key,x in items.items() if key!=active and may_hide(x) and
+    hidden={key for key,x in items.items() if key!=active and may_hide(x) and
             choices.get(key,auto and key=='11' and x.status=='未下载')}
+    # All ComfyUI packages share one visibility preference on the current disk.
+    if '09' in hidden:
+        if (active and active.startswith('09-v')) or not may_hide_tag(items,'09'):
+            hidden.discard('09')
+        else:
+            hidden.update(key for key in items if key.startswith('09-v'))
+    return hidden
 
 def change(root,items,tag,hide):
     x=items.get(tag)
     if not x or x.root!=root or not root.is_dir():raise e.Invalid('收藏盘已变化，请重新选择保存位置。')
-    if hide and not may_hide(x):raise e.Invalid('有待续传或异常文件，暂时保留在列表中。')
+    if hide and not may_hide_tag(items,tag):raise e.Invalid('有待续传或异常文件，暂时保留在列表中。')
     choices=load(root)
     choices[tag]=hide
     e.store_json(root,PREFS,dict(schema=1,choices=choices))
@@ -73,6 +86,7 @@ class Row:
     @property
     def size(self):
         if self.offered or self.d.get('extend94'):return float(self.d['size'])
+        if self.d.get('saved_bytes'):return self.d['saved_bytes']/1e9
         if self.x and self.x.rows:return self.x.total/1e9
         return 0 if self.extra else float(self.d['size'].split('–')[-1])
     @property
@@ -94,6 +108,7 @@ class Row:
         return self.update.get('status') in ('权重有变化','配置等变化')
     @property
     def subtitle(self):
+        if 'collected' in self.d:return self.d['note']
         if self.changed and self.update.get('ids'):
             u=self.update
             return '%s · %s · %.2f GB  %s'%(u['status'],u['ids'][0][:8],u['size']/1e9,u.get('source',''))

@@ -364,10 +364,10 @@ class Dashboard:
     def task(self,label,func,organizing=False,scanning=False):
         if self.running or (self.readonly and not scanning):return
         self.running=True;self.lock(True);self.ev.clear();self.last=0;self.msg.config(text=label)
-        self.progress['value']=0;protect=self.owner.protect.get() and not self.readonly
+        self.progress['value']=0
         def work():
             try:
-                with keep_awake(protect,lambda _:None):
+                with keep_awake(True,lambda _:None):
                     result=func()
                     if not organizing:e.stopcheck(self.ev)
                     items,parts=inv.scan(self.root,None if organizing else self.ev)

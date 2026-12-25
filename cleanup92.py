@@ -141,7 +141,7 @@ def inspect(root,snap,ev,report,prior=None):
     if not all(trusted(x,r) for r in x.rows):
         raise e.Invalid('文件与指定模型、版本或仓库不匹配，已停止清理。')
     paths,ids,parts,stamp=references(root,tag)
-    other_folders=[norm(folder)+'/' for d in e.CAT if tag!='%02d'%d['id'] for folder in inv.folders(d)]
+    other_folders=[norm(folder)+'/' for d in e.CAT if tag!='%02d'%d['id'] and not (tag.startswith('09-v') and d['id']==9) for folder in inv.folders(d)]
     # Refuse redirectable paths; never operate on the archive root or an entire folder.
     if root.is_symlink() or root.resolve()!=root or getattr(root.lstat(),'st_file_attributes',0)&0x400:
         raise e.Invalid('收藏根目录不能是链接。')

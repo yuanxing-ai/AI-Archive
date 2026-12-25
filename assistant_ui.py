@@ -205,6 +205,8 @@ class Assistant:
         if self.working:return
         self.working=True;self.ev.clear();self.status.config(text=hint);self.stop.config(state='normal')
         for b in self.buttons:b.config(state='disabled')
+        from monitor import awake_task
+        @awake_task
         def run():
             try:self.jobs.put((kind,job()))
             except e.Stopped:self.jobs.put(('stop',None))

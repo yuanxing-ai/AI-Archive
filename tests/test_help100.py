@@ -93,7 +93,7 @@ class HelpTests(unittest.TestCase):
      self.assertFalse(px<=x<=px+366 and py<=y<=py+90)
  def test_all_controls(self):
   labels=set()
-  for name in ('dashboard','start','views96','watch_ui','offline_ui','assistant_ui','update_ui'):
+  for name in ('dashboard','start','views96','comfy','watch_ui','offline_ui','assistant_ui','update_ui'):
    p=Path(t.__file__).parent/(name+'.py')
    for c in ast.walk(ast.parse(p.read_text())):
     if not isinstance(c,ast.Call):continue

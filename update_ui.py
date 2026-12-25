@@ -217,6 +217,8 @@ class Updates:
         self.busy=kind;self.ev.clear()
         if self.win is not None:self.gauge.config(value=0)
         self.render()
+        from monitor import awake_task
+        @awake_task
         def task():
             try:self.events.put((kind,fn()))
             except sw.UpdateError as exc:self.events.put(('error',str(exc)))

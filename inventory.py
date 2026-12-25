@@ -146,7 +146,12 @@ def load_entry(root,d,tag,record):
         x.record=record.name
         x.rows=validate(root,read(record))
     elif plan.is_file():x.rows=validate(root,read(plan))
-    if '-v' in tag:
+    if d.get('id')==9:
+        if not x.rows:return x
+        import comfy
+        label=comfy.identify(tag,x.rows)
+        x.d=dict(d if tag=='09' else comfy.package(tag),name=d['name']+' · '+label)
+    elif '-v' in tag:
         if tag.startswith('00-'):
             match=re.match(r'https://huggingface\.co/([^/]+/[^/]+)/resolve/',x.rows[0]['url'])
             if not match:raise e.Invalid('新收藏来源记录异常')
@@ -218,6 +223,8 @@ def scan(root,ev=None):
             result[tag]=Entry(root,d,tag,status='记录异常',issues=[str(ex)])
     import track93
     track93.apply(result,track93.saved(root))
+    import comfy
+    comfy.discover(root,result)
     parts=sum(s.st_size for rel,s in tree(root,'_archive_parts',ev) if rel.endswith('.part'))
     return result,parts
 

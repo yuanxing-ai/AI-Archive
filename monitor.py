@@ -29,6 +29,10 @@ def keep_awake(enabled,notify,api=set_power):
             except (OSError,AttributeError):ok=False
             notify('已恢复电源策略' if ok else '防睡眠释放失败')
 
+def awake_task(fn):
+    # ContextDecorator acquires and releases on the worker, including error paths.
+    return keep_awake(True,lambda _:None)(fn)
+
 def rate_text(speed):
     if speed<1:return '0 B/s'
     if speed<1000:return '%d B/s'%speed

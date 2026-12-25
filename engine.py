@@ -561,7 +561,9 @@ def run(root,item,gpu,event,update,mode="auto",meter=None,preflight=None,reserve
     current=safe(root,tasks91.planrel(tag))
     before=tasks91.signature(current) if current.exists() else None
     item=lock_existing(root,item)
-    files=plan(item,gpu,event,notify,mode,on_source=on_source)
+    import comfy
+    local=comfy.local_file(root,item,gpu)
+    files=[local] if local else plan(item,gpu,event,notify,mode,on_source=on_source)
     if item.get('checked'):
         import track93
         if track93.candidate(item,item['repos'][0][1],files)!=item['checked']:

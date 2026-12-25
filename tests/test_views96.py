@@ -87,8 +87,12 @@ class Ui(unittest.TestCase):
 
     def test_navigation(self):
         a=self.a
-        self.assertEqual(set(commands(a.w,skip=(a.settings,a.body,a.activity))),{'设置','打开目录','选择保存位置','我的收藏','同步清单','发现新模型','全部检查更新'})
-        self.assertTrue({'自动查新','维护助手','离线保障中心','权重跟踪','检测来源','已隐藏','已取消','刷新本地记录'} <= set(commands(a.settings)))
+        self.assertEqual(set(commands(a.w,skip=(a.settings,a.body,a.activity))),{'设置','打开目录','选择保存位置','我的收藏','同步清单','检测来源','发现新模型','全部检查更新'})
+        self.assertTrue({'自动查新','维护助手','离线保障中心','权重跟踪','已隐藏','已取消','刷新本地记录'} <= set(commands(a.settings)))
+        self.assertNotIn("检测来源",commands(a.settings))
+        self.assertFalse(hasattr(a,"protect"))
+        nav=commands(a.w,skip=(a.settings,a.body,a.activity))
+        self.assertEqual(nav.index('检测来源'),nav.index('发现新模型')+1)
         self.assertFalse(set(commands(a.settings)) & {'优先保存 05','管理 05','定位 05','查看隐藏 05'})
         a.settings_button.cget('command')()
         self.assertFalse(hasattr(a,'mode'))
