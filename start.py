@@ -9,9 +9,11 @@ import update_ui,catalog_ui
 from software_update import CHANNEL
 from tkinter import ttk,filedialog,messagebox
 from engine import CAT,run,Stopped,Invalid,DEFAULT_RESERVE_GB,LOW_SPACE_BYTES
-from monitor import Meter,keep_awake,rate_text,size_text,duration
+from monitor import Meter,awake_task,keep_awake,rate_text,size_text,duration
 import time
-import shelf
+import shelf,comfy
+import model_updates as updates
+import inventory as inv
 import views96
 import talk94
 import queue95
@@ -44,6 +46,7 @@ class Archive:
         w.option_add('*Font',(FONT,10))
         self.meter=None;self.watch=0;self.closing=False;self.latest=''
         self.lane=queue95.Lane();self.checking=False
+        self.queue_window=None;self.refresh_packages=None
         self.root=None;self.busy=None;self.events=queue.Queue();self.pause=threading.Event()
         self.cards=[];self.actions=[];self.status=[];self.query=tk.StringVar();self.filter=tk.StringVar(value='全部')
         top=tk.Frame(w,bg='#123e41',padx=20,pady=12);top.pack(fill='x')
@@ -61,21 +64,27 @@ class Archive:
         bar=tk.Frame(w,padx=18,pady=10,bg=BG);bar.pack(fill='x')
         self.pick=self.button(bar,'选择保存位置',self.choose);self.pick.pack(side='left')
         self.openbtn=self.button(bar,'打开目录',self.openfolder,False);self.openbtn.pack(side='right')
+        self.sync_button=self.button(bar,'同步清单',lambda:self.public.sync())
+        self.sync_button.pack(side='right',padx=6)
+        self.version_button=self.button(bar,'全部检查更新',self.check_all,False)
+        self.version_button.pack(side='right')
+        self.discover_button=self.button(bar,'发现新模型',self.discover,False)
+        self.discover_button.pack(side='right',padx=6)
+        self.audit_btn=self.button(bar,'检测来源',self.sources,False)
+        self.audit_btn.pack(side='right')
+        if self.direct:tips.note(self.audit_btn,lambda: '只匹配魔搭与内置清单，不访问 HF 官网，不下载权重。' if self.audit_btn.cget('text')=='检测来源' else None)
         self.location=tk.Label(bar,text='选择外置盘或文件夹，自动建立 AI-Archive 目录',anchor='w',bg=BG,fg=FG)
         self.location.pack(side='left',padx=10,fill='x',expand=True)
         bar=tk.Frame(w,padx=18,pady=6,bg='white');bar.pack(fill='x')
-        self.sync_button=self.button(bar,'同步清单',lambda:self.public.sync(),False)
-        self.sync_button.pack(side='left',padx=(0,10))
         self.condition=tk.StringVar(value=shelf.ANY)
         tips.note(ttk.Combobox(bar,state='readonly',textvariable=self.filter,values=shelf.FILTERS,width=10),
             '按本盘状态筛选。未下载排除排队、断点和跟踪首发项。查新有变化仅显示上次查到的权重或配置等变化。').pack(side='left')
         options=shelf.groups(direct)+[k+' '+v for k,v in PRIORITY.items()]
         tips.note(ttk.Combobox(bar,state='readonly',textvariable=self.condition,values=options,width=12,height=len(options)),
-            '可叠加状态和搜索。魔搭条件读取“设置 → 检测来源”的本次结果。'+
+            '可叠加状态和搜索。魔搭条件读取“主列表 → 检测来源”的本次结果。'+
             ('魔搭快照未与 HF 原版核对。' if direct else '魔搭大文件表示大文件全部匹配，其他文件可能需要 HF。')).pack(side='left',padx=(6,0))
         self.audit={};self.audit_q=queue.Queue();self.audit_stop=threading.Event()
         self.audit_running=False;self.audit_size=0;self.audit_id=0;self.cancel_tag=None
-        self.protect=tk.BooleanVar(value=True)
         self.reserve=tk.StringVar(value=str(DEFAULT_RESERVE_GB))
         self.queue_store=None;self.queue_folder=None
         self.auto_resume=tk.BooleanVar(value=False)
@@ -135,7 +144,6 @@ class Archive:
         self.talk_key='core'
         self.talk_choice=tk.StringVar(value=talk94.OPTIONS['core'][0])
         self.talk_observed=None
-        self.gpu=tk.StringVar(value='选择显卡')
         self.body=body
         self.empty=tk.Label(body,bg=BG,fg=MUTED,wraplength=520,justify='center',pady=38)
         self.items={};self.choices={};self.live=None;self.scanning=False;self.warning=''
@@ -169,8 +177,14 @@ class Archive:
         self.rebuild()
         self.w.update_idletasks()
         self.cv.yview_moveto(pos)
+    def position(self,tag):
+        if tag=='09':return next((i for i,j in enumerate(self.lane.jobs,1) if j.j==8),0)
+        return self.lane.position(tag)
     def rebuild(self):
         self.draw_lane()
+        self.version_button.config(text='取消检查' if self.release_pending else '全部检查更新')
+        for btn in (self.discover_button,self.saved_button):
+            btn.config(state='disabled' if self.release_pending else 'normal')
         for c in self.cards:c.destroy()
         self.cards=[];self.actions=[];self.status=[]
         self.rows=shelf.rows(self.items,self.choices,self.active_tag,self.live)
@@ -179,6 +193,7 @@ class Archive:
         for job in self.lane.jobs:
             if job.tag not in known:
                 self.rows.append(shelf.Row(job.tag,job.item,active=job.tag==self.active_tag))
+        comfy.group(self.rows,self.items,self.lane.jobs,self.active_tag)
         catalog_ui.merge(self.rows,self.public.offers)
         locked=self.busy is not None or self.scanning
         for r in self.rows:
@@ -186,10 +201,10 @@ class Archive:
                 r.d=self.talk_item()
                 if r.public:r.d=dict(r.d,p=r.public['priority'])
             if self.direct and r.d.get('checked') and r.x and not r.x.rows:r.d=CAT[r.d['id']-1]
-            if self.lane.position(r.tag) and r.d.get('focus93'):
-                r.d=self.lane.jobs[self.lane.position(r.tag)-1].item
+            if self.position(r.tag) and r.d.get('focus93'):
+                r.d=self.lane.jobs[self.position(r.tag)-1].item
             d=r.d
-            pos=self.lane.position(r.tag)
+            pos=self.position(r.tag)
             tone='running' if r.active else 'pending' if pos else queue95.tone(r.x)
             bg=queue95.COLORS[tone]
             row=tk.Frame(self.body,bg=bg,padx=9,pady=8);self.cards.append(row)
@@ -198,9 +213,11 @@ class Archive:
             allowed=not r.hidden and r.action not in ('打开目录','查看问题','恢复显示') and (not d.get('waiting') or r.extra)
             caption=r.action or self.caption(d)
             callback=lambda x=r:self.act(x)
-            if r.active:caption='自检中' if self.checking else '进行中'
+            picker=r.tag=='09' and not r.hidden
+            if picker:caption='选择安装包'
+            elif r.active:caption='自检中' if self.checking else '进行中'
             elif pos:
-                caption='移出队列';callback=lambda k=r.tag:self.remove_waiting(k)
+                caption='移出队列';callback=lambda k=self.lane.jobs[pos-1].tag:self.remove_waiting(k)
             elif len(self.lane.jobs)>=queue95.MAX and allowed:caption='队列已满'
             elif self.lane.jobs and allowed:caption='排队校验' if r.action=='校验' else '加入队列'
             btn=self.button(row,caption,callback,(not pos or r.active) and caption not in ('打开目录','查看问题'))
@@ -209,9 +226,9 @@ class Archive:
             if self.scanning or self.warning=='scan':tips.note(btn,disabled=self.scan_reason())
             elif not r.active and caption!='队列已满':tips.note(btn,disabled='请先暂停当前任务，或等队列处理完成。')
             btn.config(width=8,padx=6);btn.pack(side='right');self.actions.append(btn)
-            if caption=='队列已满' or r.active or self.scanning or self.warning=='scan' or (self.busy is not None and not (allowed or pos or caption in ('打开目录','查看问题'))):
+            if self.scanning or self.warning=='scan' or (not picker and (caption=='队列已满' or r.active or (self.busy is not None and not (allowed or pos or caption in ('打开目录','查看问题'))))):
                 btn.config(state='disabled')
-            if tasks.eligible(r.x) and not r.active:
+            if r.tag!='09' and tasks.eligible(r.x) and not r.active:
                 btn=self.button(row,'取消',lambda x=r:self.drop_task(x.tag),False)
                 tips.note(btn,'打开此任务的取消选项。可保留进度，或先预览能安全清理的文件。',self.scan_reason())
                 btn.config(padx=7,fg='#994321');btn.pack(side='right',padx=(4,5))
@@ -219,23 +236,44 @@ class Archive:
             if not (r.extra and caption=='查看问题'):
                 detail=self.button(row,'详情',lambda x=r:self.describe(x),False)
                 detail.config(padx=7);detail.pack(side='right',padx=(3,5))
-            if not r.hidden and not pos and shelf.may_hide(r.x):
+            if picker or (not r.hidden and not pos and shelf.may_hide(r.x)):
                 hide=self.button(row,'隐藏',lambda x=r:self.visibility(x),False)
                 hide.config(padx=6);hide.pack(side='right',padx=2)
                 if locked or self.warning:hide.config(state='disabled')
-            if not self.direct and not r.extra and not r.hidden and not pos and d.get('focus93') and r.state=='未下载':
-                check=self.button(row,'检查更新',lambda x=r:self.check_release(x),False)
+                if picker:
+                    reason=('请先选择保存位置。' if not self.root else
+                            '请先处理队列中的安装包。' if pos else
+                            '请先处理待续传、待认领或异常安装包。' if not shelf.may_hide_tag(self.items,'09') else '')
+                    if reason:hide.config(state='disabled')
+                    tips.note(hide,'在当前收藏盘隐藏 ComfyUI 及其安装包，文件和记录保留。可在「已隐藏」中恢复。',reason or self.scan_reason())
+            if picker:
+                saved=d.get('saved_bytes')
+                amount=tk.Label(row,text=size_text(saved) if saved else comfy.size_range(),bg=bg,fg=FG,width=14)
+                tips.note(amount,'已收藏的 ComfyUI 压缩包总大小。' if saved else '单个压缩包的大小范围，点「选择安装包」查看每包大小。')
+                amount.pack(side='right')
+            if picker or (r.checkable and not pos):
+                if r.changed and r.update.get('ids'):
+                    check=self.button(row,'查看新版',lambda x=r:self.view_update(x))
+                else:
+                    check=self.button(row,'检查更新',lambda x=r:self.check_release(x),False)
+                if picker:tips.note(check,'对比 GitHub 最新正式版与内置的五个安装包，核对同名文件的 SHA-256，不下载文件。')
                 check.config(padx=6);check.pack(side='right',padx=2)
-                if locked or self.release_pending or self.warning=='scan':check.config(state='disabled')
-                if self.release_pending==(self.root,r.tag):self.actions[-1].config(state='disabled')
+                if pos or locked or self.release_pending or self.warning=='scan':check.config(state='disabled')
+                if self.release_pending in ((self.root,r.tag),(self.root,'*')):self.actions[-1].config(state='disabled')
+            elif r.tag!='09' and not pos and not r.hidden and not r.active and not community.tracked(d).get('repos'):
+                fixed=tk.Label(row,text='固定文件',fg=MUTED,bg=bg,padx=6)
+                fixed.pack(side='right',padx=2)
+                tips.note(fixed,'此项按固定文件或工具包下载，没有可比对的仓库版本。可点「详情」查看原始发布页。')
             color='#ac4c1d' if r.x and r.x.issues else MUTED if r.state=='未下载' else GREEN
             status='跟踪首发' if d.get('waiting') and not r.extra else r.state
             if r.d.get('checked') and status=='未下载':status='可下载'
             if r.active and self.checking:status='自动校验'
             elif pos and not r.active:status='已暂停' if pos==1 else '队列第 %d'%pos
             state=tk.Label(row,text=status,bg=bg,fg=color,width=9);state.pack(side='right');self.status.append(state)
-            amount=(size_text(r.x.total) if r.x and r.x.rows and not d.get("extend94") else d['size']+' GB' if r.offered else '—' if r.extra or d.get('waiting') else d['size']+' GB')
-            tk.Label(row,text=amount,bg=bg,fg=FG,width=14,anchor='e').pack(side='right')
+            if not picker:
+                amount=(size_text(r.x.total) if r.x and r.x.rows and not d.get("extend94") else d['size']+' GB' if r.offered else '—' if r.extra or d.get('waiting') else d['size']+' GB')
+                if r.tag=='09':amount=size_text(d['saved_bytes']) if d.get('saved_bytes') else comfy.size_range()
+                tk.Label(row,text=amount,bg=bg,fg=FG,width=14,anchor='e').pack(side='right')
             if r.tag=='20':
                 choices=talk94.choices(r.x)
                 self.talk_choice.set(talk94.title(d))
@@ -245,7 +283,6 @@ class Archive:
                         '请先恢复显示。' if r.hidden else '现有计划限制了可选方案，请先核对原记录。' if not self.scanning and self.warning!='scan' else self.scan_reason())
                 tips.note(selector,'选择 InfiniteTalk 收藏范围。切换只改变计划，已有文件会先核对再复用。',reason)
                 selector.pack(side='right',padx=3);selector.bind('<<ComboboxSelected>>',self.switch_talk)
-            if 'gpu' in d:tips.note(ttk.Combobox(row,textvariable=self.gpu,values=list(d['gpu']),state='disabled' if pos else 'readonly',width=12),'按电脑显卡选择对应的 Windows 便携包。','此项已排队，请先移出队列。').pack(side='right')
             label=tk.Frame(row,bg=bg);label.pack(side='left',fill='x',expand=True,padx=7)
             name=r.name
             if r.extra and name.startswith('deepseek-ai/'):name=name.split('/',1)[1]
@@ -271,7 +308,8 @@ class Archive:
     def visibility(self,r):
         if self.busy is not None or self.scanning:return
         if not self.root:return messagebox.showinfo('显示偏好','请先选择保存位置。')
-        if not r.hidden and not messagebox.askyesno('隐藏项目',r.name+'\n\n仅在当前收藏目录隐藏。文件和下载记录全部保留，维护检查仍会运行。\n可在「已隐藏」中恢复。',parent=self.w,default='no'):return
+        if not r.hidden and self.position(r.tag):return
+        if not r.hidden and not messagebox.askyesno('隐藏项目',('ComfyUI Windows 及其全部安装包' if r.tag=='09' else r.name)+'\n\n仅在当前收藏目录隐藏。文件和下载记录全部保留，维护检查仍会运行。\n可在「已隐藏」中恢复。',parent=self.w,default='no'):return
         try:self.choices=shelf.change(self.root,self.items,r.tag,not r.hidden)
         except Exception as exc:return messagebox.showerror('未更改显示设置',str(exc),parent=self.w)
         if r.hidden:
@@ -279,13 +317,14 @@ class Archive:
         self.rebuild()
         self.route.config(text=('已恢复显示   ' if r.hidden else '已隐藏，可在「已隐藏」恢复   ')+r.name)
     def act(self,r):
-        if self.scanning or r.active:return
+        if self.scanning or (r.active and r.tag!='09'):return
         if self.busy is not None and r.hidden:return
         if r.hidden:return self.visibility(r)
         if r.d.get('waiting') and not r.extra:return self.spotlight()
         if not self.root:
             if self.choose():self.route.config(text='请等待本地扫描完成，再点击所需项目。')
             return
+        if r.tag=='09':return comfy.show(self)
         if r.extra and r.offered:return self.describe(r)
         if r.action=='打开目录':
             return views96.open_item(self.w,r.x)
@@ -309,7 +348,7 @@ class Archive:
         if d.get('waiting'):return '查看跟踪'
         if d.get('focus93'):return '下载 %d 件'%len(d['keep_names'])
         if community.scoped(d):return '下载主模型'
-        return {1:'下载文件',5:'下载 4 件',9:'下载便携包',10:'下载 3 件',18:'下载两仓',19:'下载 2 件'}.get(d['id'],'下载整仓')
+        return {1:'下载文件',5:'下载 4 件',9:'选择安装包',10:'下载 3 件',18:'下载两仓',19:'下载 2 件'}.get(d['id'],'下载整仓')
     def button(self,parent,text,func,primary=True):
         return tk.Button(parent,text=text,command=func,padx=11,pady=5,relief='flat',cursor='hand2',
             bg=GREEN if primary else '#dce9e7',fg='white' if primary else FG,activebackground='#bce7dc',activeforeground=FG,disabledforeground='#9dcac1')
@@ -327,10 +366,10 @@ class Archive:
             return '本机暂无公共推荐。可点击「同步清单」，或选择「不限条件」浏览内置项目。'
         if group in shelf.SOURCES:
             if self.audit_running:return '正在检测来源，结果会陆续显示。'
-            if not self.audit:return '请在「设置 → 检测来源」中预检，再按魔搭来源筛选。'
+            if not self.audit:return '请在「主列表 → 检测来源」中预检，再按魔搭来源筛选。'
             if len(self.audit)<self.audit_size:return '目前没有匹配项。预检尚未覆盖所有项目，可重新检测来源。'
         if group==shelf.ANY and not self.query.get().strip():
-            if choice=='查新有变化':return '暂无权重或配置变化记录。可在「管理」中检查更新。'
+            if choice=='查新有变化':return '暂无权重或配置变化记录。可在主列表点击「全部检查更新」。'
             if choice=='队列中':return '队列为空。加入任务后，可在这里查看下载、暂停和等待中的项目。'
         return '暂无匹配项目。可调整筛选条件，或在搜索框中按 Esc 重置。'
     def refresh(self,*args):
@@ -339,10 +378,10 @@ class Archive:
         self.empty.pack_forget()
         pairs=list(zip(self.rows,self.cards))
         for r,row in pairs:row.pack_forget()
-        if choice=='队列中':pairs.sort(key=lambda pair:self.lane.position(pair[0].tag) or 99)
+        if choice=='队列中':pairs.sort(key=lambda pair:self.position(pair[0].tag) or 99)
         for r,row in pairs:
             if r.hidden and query.strip() and r.matches('已隐藏',query,group=group,audit=self.audit):covered+=1
-            if r.matches(choice,query,queued=bool(self.lane.position(r.tag)),group=group,audit=self.audit):
+            if r.matches(choice,query,queued=bool(self.position(r.tag)),group=group,audit=self.audit):
                 row.pack(fill='x',pady=2);n+=1;amount+=r.size
         text='%d 项  ·  约 %.2f GB'%(n,amount) if n else '暂无匹配项目'
         if covered and choice!='已隐藏':text+='  ·  隐藏 %d 项'%covered
@@ -445,7 +484,6 @@ class Archive:
             return
         if not self.lane.jobs:return
         for job in self.lane.jobs:
-            if job.tag=='09' and job.gpu:self.gpu.set(job.gpu)
             if job.tag=='20':self.talk_key=talk94.profile(job.item)
         self.restore_wait=True
         self.restore_auto=auto
@@ -459,6 +497,8 @@ class Archive:
         if not self.lane.jobs or self.closing:return
         for job in self.lane.jobs:
             x=self.items.get(job.tag)
+            if job.j==8 and not job.gpu:
+                job.gpu=comfy.label_of(x) or (next(iter(job.item['gpu'])) if job.tag!='09' else '')
             if x and x.record and not job.record and not job.item.get('extend94') and x.status in ('齐全待校验','校验通过','本地一致'):
                 # A shutdown after the file record was committed needs only a local check.
                 job.record=x.record
@@ -516,7 +556,7 @@ class Archive:
     def locate_model(self,tag):
         self.clear_filters()
         if tag in shelf.hidden_tags(self.items,self.choices,self.active_tag):self.hidden_view()
-        self.query.set(tag)
+        self.query.set('09' if tag.startswith('09-v') else tag)
         self.refresh()
 
     def inspect(self):
@@ -527,6 +567,7 @@ class Archive:
         self.hint.config(text='本地巡检中…')
         self.scanning=True
         self.rebuild()
+        @awake_task
         def check():
             try:
                 _,items,report=m.inspect(root,floor,busy=tag)
@@ -579,24 +620,86 @@ class Archive:
         from dashboard import Dashboard
         return Dashboard(self)
 
+    def discover(self):
+        if self.root is None and not self.choose():return
+        from watch_ui import Review
+        dialog=Review(self)
+        try:dialog.manual(discover_only=True)
+        except Exception as ex:dialog.error(ex)
+
+    def view_update(self,r):
+        if self.release_pending or not r.changed:return
+        u=r.update
+        try:
+            d=inv.edition(inv.base_model(r.d),u['ids'])
+            info=updates.summary(u)
+            available=not self.direct or all(direct101.index(spec) for spec in d['repos'])
+        except (Invalid,KeyError,TypeError,ValueError,IndexError,OSError):
+            return self.check_release(r)
+        existing=d['edition'] in self.items or self.lane.position(d['edition'])
+        box=tk.Toplevel(self.w)
+        box.title('查看新版');box.transient(self.w)
+        def go(callback):
+            box.destroy()
+            callback()
+        text='保留原收藏，另存到 Versions 目录。' if available else '免代理版尚无此提交的可信清单，请先同步清单或使用 All 版。'
+        if existing:text='此版本已在主列表或队列中，无需重复下载。'
+        tk.Label(box,text=r.name+'\n\n'+info+'\n\n'+text,justify='left',wraplength=505,padx=20,pady=20).pack()
+        bar=tk.Frame(box,padx=16,pady=12);bar.pack(fill='x')
+        self.button(bar,'关闭',box.destroy,False).pack(side='right')
+        self.button(bar,'检查更新',lambda:go(lambda:self.check_release(r)),False).pack(side='left')
+        def download():
+            if self.items.get(r.tag) is not r.x or r.x.update!=u or self.position(r.tag):return
+            self.begin(d['id']-1,d)
+        if existing:self.button(bar,'定位版本',lambda:go(lambda:self.locate_model(d['edition']))).pack(side='right',padx=6)
+        elif available:self.button(bar,'下载新版',lambda:go(download)).pack(side='right',padx=6)
+        box.grab_set()
+
+    def check_all(self):
+        if self.release_pending:
+            self.release_stop.set()
+            self.route.config(text='正在取消检查…')
+            return
+        self.check_release(None)
+
     def check_release(self,r):
-        import track93
-        if self.direct or self.scanning or self.busy is not None or self.release_pending:return
+        if self.release_pending:return
+        if self.scanning or self.busy is not None or self.warning=='scan':
+            return messagebox.showinfo('检查更新','请先暂停下载，确认本地目录扫描成功后再检查。',parent=self.w)
+        if r and r.tag=='09':
+            if r.hidden or self.position('09'):return
+            return self.start_release_check(r,[])
         if not self.root:
             if self.choose():self.route.config(text='本地扫描完成后请再点检查更新。')
             return
-        if not track93.supports(r.d) or r.state!='未下载' or self.lane.position(r.tag):return
-        root,tag=self.root,r.tag
-        self.release_pending=(root,tag)
-        self.route.config(text='正在核对 '+tag+' 的权重、分片和来源，不下载模型。')
+        targets=[x for x in self.rows if x.x and x.checkable and not self.lane.position(x.tag)
+                 and (r is None or x.tag==r.tag)]
+        if not targets:return messagebox.showinfo('检查更新','没有可比对的仓库。固定文件、隐藏、排队或未完成项将跳过。',parent=self.w)
+        if r is None or self.direct:
+            prompt=('检查 %d 项，含已收藏和未下载的仓库，不受筛选影响。跳过隐藏、排队、未完成和固定文件项。'%len(targets)
+                    if r is None else '检查 '+r.name)
+            if not messagebox.askyesno('检查更新',prompt+'\n将访问魔搭和 HF 公开元数据，可能使用代理流量。不下载权重，不调用 Codex。继续吗？',parent=self.w,default='no'):return
+        self.start_release_check(r,targets)
+
+    def start_release_check(self,r,targets):
+        root=self.root
+        key=self.release_pending=(root,r.tag if r else '*')
+        packages=key[1]=='09'
+        self.check_targets={x.tag:(x.x,x.scope,inv.stamp(x.x.rows)) for x in targets}
+        ev=self.release_stop=threading.Event()
+        self.route.config(text='正在核对 ComfyUI 的 GitHub 正式版和安装包…' if packages else '正在核对仓库版本、分片和来源，不下载模型。')
         self.rebuild()
         def work():
             try:
-                track93.check_one(root,tag,self.release_stop)
-                result=track93.load(root)
-            except Exception as exc:
-                result=str(exc) or type(exc).__name__
-            self.events.put(('release',(root,tag),result))
+                with keep_awake(True,lambda _:None):
+                    if packages:
+                        result=comfy.update_report(self.direct)
+                    else:
+                        result=updates.inspect_rows(root,targets,self.direct,ev,
+                            lambda text:self.events.put(('release_progress',key,text)))
+            except Stopped:result='检查已取消。'
+            except Exception as exc:result=str(exc) or type(exc).__name__
+            self.events.put(('release',key,result))
         threading.Thread(target=work,daemon=True).start()
 
     def finish_release(self,key,result):
@@ -605,21 +708,62 @@ class Archive:
         root,tag=key
         self.rebuild()
         if self.closing or root!=self.root:return
-        if isinstance(result,str):
-            if self.busy is None:self.route.config(text=tag+' 未能完成核对，保留原下载选项。',fg='#98500f')
-            return messagebox.showinfo('检查更新',result,parent=self.w)
-        if self.busy is not None or self.scanning or self.lane.position(tag):
+        if self.release_stop.is_set():
+            self.route.config(text='检查已取消。')
+            return
+        if tag=='09':
+            if self.busy is None:self.route.config(text='ComfyUI  ·  '+result.splitlines()[0])
+            return messagebox.showinfo('ComfyUI 更新',result,parent=self.w)
+        if isinstance(result,str):return messagebox.showinfo('检查更新',result,parent=self.w)
+        if self.busy is not None or self.scanning:
             self.checked_at=-100
             return
-        self.sync_releases(result)
-        x=self.items.get(tag)
-        if x and x.d.get('checked') and x.status=='未下载':
-            self.locate_model(tag)
-            self.route.config(text=tag+' 已核对 '+x.d['repos'][0][1][:8]+' · 请在主列表确认下载。',fg=GREEN)
+        changes,tracked,errors=result
+        current={r.tag:r for r in self.rows}
+        notes=[];changed=[]
+        for k in list(changes)+list(tracked):
+            r=current.get(k)
+            item,scope,stamp=self.check_targets[k]
+            if (not r or r.x is not item or not r.checkable or r.scope!=scope
+                    or self.lane.position(k) or inv.stamp(item.rows)!=stamp):
+                errors.append(k+' 状态已变化，跳过。')
+                tracked.pop(k,None)
+                continue
+            if k in tracked:
+                t=tracked[k]
+                checked=t['release']['rev']
+                note='%s · %s · %.2f GB · %s'%(k,checked[:8],t['size']/1e9,t['source'])
+                if item.d['repos'][0][1]!=checked:changed.append(k+' 下载选项已更新')
+            else:
+                u=changes[k]
+                try:item.save(update=u,baseline=stamp)
+                except (OSError,Invalid):
+                    errors.append(k+' 未能保存检查结果。')
+                    continue
+                note=k+'  '+updates.summary(u)
+                if r.changed:changed.append(k+' '+u['status'])
+            notes.append(note)
+        if tracked:self.sync_releases({'rows':tracked})
+        self.rebuild()
+        if tag!='*' and notes:
+            if tag in tracked:
+                self.locate_model(tag)
+                self.route.config(text=notes[0]+' · 请在主列表确认下载。',fg=GREEN)
+                return
+            if changed:return self.view_update(current[tag])
+            text=notes[0]
+        else:
+            text='已核对 %d 项，变化 %d 项，未完成 %d 项。'%(len(notes),len(changed),len(errors))
+            if changed:text+='\n'+'、'.join(changed)+'\n需要另存的版本可筛选「查新有变化」，点击「查看新版」。'
+        if errors:text+='\n'+'\n'.join(errors[:8])+('\n其余 %d 项未完成。'%(len(errors)-8) if len(errors)>8 else '')
+        self.route.config(text=text.splitlines()[0],fg=GREEN if not errors else '#98500f')
+        messagebox.showinfo('检查更新',text,parent=self.w)
 
     def draw_lane(self):
         for c in self.queuebar.winfo_children():c.destroy()
         jobs=self.lane.jobs
+        if self.queue_window is not None:self.refresh_queue_window()
+        if self.refresh_packages:self.refresh_packages()
         if jobs:self.activity.pack(fill='x')
         else:self.activity.pack_forget()
         running=self.busy is not None
@@ -634,18 +778,60 @@ class Archive:
             b.config(pady=4,state='disabled' if self.scanning or self.warning=='scan' else 'normal');b.pack(side='right',padx=(5,0))
         else:
             tk.Label(self.queuebar,text='校验后继续' if not self.pause.is_set() else '暂停中',fg=GREEN,bg='white').pack(side='right',padx=6)
+        self.button(self.queuebar,'查看队列',self.show_queue,False).pack(side='right',padx=4)
         parent=tk.Frame(self.queuebar,bg='white');parent.pack(side='left',fill='x',expand=True)
-        for i,job in enumerate(jobs):
+        for i,job in enumerate(jobs[:2]):
             active=i==0 and running
             shade=queue95.COLORS['running' if active else 'pending']
             frame=tk.Frame(parent,bg=shade)
             parent.columnconfigure(i,weight=1,uniform='q');frame.grid(row=0,column=i,sticky='ew',padx=3)
-            phase=('校验' if self.checking else '下载') if active else ('暂停' if not running and i==0 else str(i))
+            phase=('校验' if self.checking else '下载') if active else ('暂停' if not running and i==0 else '下一项')
             if not active:
                 tk.Button(frame,text='移出',fg='#594F80',bg=shade,relief='flat',font=(FONT,9),cursor='hand2',
                           command=lambda tag=job.tag:self.remove_waiting(tag)).pack(side='right')
-            line=phase+'   '+job.tag[:2]+'  '+job.title
-            tk.Label(frame,text=line,anchor='w',width=1,pady=5,padx=6,font=(FONT,9,'bold'),bg=shade,fg=FG).pack(side='left',fill='x',expand=True)
+            line=phase+'   '+job.tag[:2]+'  '+job.title.replace('ComfyUI Windows · ','')
+            summary=tk.Label(frame,text=line,anchor='w',width=1,pady=5,padx=6,font=(FONT,9,'bold'),bg=shade,fg=FG)
+            tips.note(summary,job.title)
+            summary.pack(side='left',fill='x',expand=True)
+
+    def show_queue(self):
+        if self.queue_window is not None:
+            self.queue_window.lift()
+            return
+        w=self.queue_window=tk.Toplevel(self.w)
+        w.title('下载队列')
+        w.transient(self.w)
+        w.config(bg='white',padx=14,pady=10)
+        def close(*_):
+            self.queue_window=None
+            w.destroy()
+        w.protocol('WM_DELETE_WINDOW',close)
+        w.bind('<Escape>',close)
+        self.refresh_queue_window()
+
+    def refresh_queue_window(self):
+        w=self.queue_window
+        for widget in w.winfo_children():widget.destroy()
+        jobs=self.lane.jobs
+        tk.Label(w,text='下载队列   %d / %d    ·    逐项下载，校验通过后继续'%(len(jobs),queue95.MAX),
+                 anchor='w',fg=FG,bg='white',font=(FONT,11,'bold')).pack(fill='x',pady=4)
+        for i,job in enumerate(jobs,1):
+            current=i==1 and self.busy is not None
+            bg=queue95.COLORS['running'] if current else ('#f2f6f7' if i%2 else 'white')
+            row=tk.Frame(w,bg=bg,padx=6,pady=2)
+            row.pack(fill='x')
+            stage=('校验中' if self.checking else '下载中') if current else ('已暂停' if i==1 else '等待')
+            tk.Label(row,text='%02d   %s'%(i,stage),anchor='w',width=11,fg=GREEN,bg=bg).pack(side='left')
+            if not current:
+                b=self.button(row,'移出',lambda t=job.tag:self.remove_waiting(t),False)
+                b.config(pady=2,state='disabled' if self.scanning or self.closing else 'normal')
+                b.pack(side='right')
+            label=tk.Label(row,text=job.title,bg=bg,fg=FG,anchor='w',width=48,pady=4)
+            tips.note(label,job.title)
+            label.pack(side='left',fill='x',expand=True)
+        tk.Label(w,text='移出只取消排队，保留文件和断点。' if jobs else '队列为空。',
+                 fg=MUTED,bg='white',anchor='w').pack(fill='x',pady=6)
+
     def redraw_lane(self):
         old=self.cv.yview()
         self.rebuild()
@@ -653,14 +839,39 @@ class Archive:
             self.w.update_idletasks();self.cv.yview_moveto(old[0])
     def remove_waiting(self,tag):
         if self.closing or tag==self.active_tag:return
-        if self.lane.remove(tag):
-            self.route.config(text='已移出 '+tag+' · 未删除任何文件、断点或收藏记录。',fg=MUTED)
-            self.save_queue()
+        pos=self.lane.position(tag)
+        if not pos or self.scanning:return
+        job=self.lane.remove(tag)
+        if not self.save_queue():
+            self.lane.jobs.insert(pos-1,job)
+            return messagebox.showerror('未移出队列',self.store_error,parent=self.w)
+        self.route.config(text='已移出 '+job.title+' · 未删除任何文件、断点或收藏记录。',fg=MUTED)
+        self.redraw_lane()
+
+    def enqueue(self,jobs):
+        if self.closing or self.scanning or self.warning=='scan':return False
+        first=len(self.lane.jobs)
+        try:
+            self.lane.add_many(jobs)
+        except Invalid as ex:
+            messagebox.showinfo('无法加入队列',str(ex),parent=self.w)
+            return False
+        if self.queue_store and self.queue_folder is None:self.queue_folder=jobs[0].folder
+        if not self.save_queue():
+            del self.lane.jobs[first:]
+            messagebox.showerror('未加入队列',self.store_error,parent=self.w)
+            return False
+        if not first:self.start_next()
+        else:
+            msg=('已加入第 %d 位  ·  '%(first+1)+jobs[0].title if len(jobs)==1 else '已加入 %d 个安装包，排在第 %d 至 %d 位。'%(len(jobs),first+1,len(self.lane.jobs)))
+            self.route.config(text=msg,fg=GREEN)
             self.redraw_lane()
-    def begin(self,j,override=None,verify_record=''):
+        return True
+
+    def begin(self,j,override=None,verify_record='',gpu_choice=''):
         if self.closing:return
         if j==19 and not override:override=self.talk_item()
-        d=override or CAT[j];gpu=self.gpu.get()
+        d=override or CAT[j];gpu=gpu_choice
         if 'gpu' in d and not verify_record and gpu not in d['gpu']:
             return messagebox.showinfo('选择安装包','请先在本行选择目标电脑的显卡类型。')
         if self.root is None and not self.choose():return
@@ -668,7 +879,7 @@ class Archive:
         try:
             job=queue95.Job(j,d,gpu,queue95.disk(self.root),verify_record)
             if self.lane.position(job.tag):raise Invalid('该任务已在队列中。')
-            if len(self.lane.jobs)>=queue95.MAX:raise Invalid('队列已满，最多 3 项，含当前任务。')
+            if len(self.lane.jobs)>=queue95.MAX:raise Invalid('队列已满，最多 %d 项，含当前任务。'%queue95.MAX)
             # Request confirmation for large or separately versioned jobs now, while the user is here.
             # Still prompt at execution if the estimate is exceeded or reserve would be tight.
             if self.lane.jobs and not verify_record and (d.get('focus93') or d['id'] in (11,20) or d.get('edition')):
@@ -682,21 +893,18 @@ class Archive:
                     message+='\n\n确认加入队列？清单不超过 %.1f GB 且空间充足时，轮到此项自动开始。超出时再次询问。'%cap
                     if not messagebox.askyesno('确认排队',message,parent=self.w,default='no'):return
                     job.approved=int(cap*1e9)
-            first=not self.lane.jobs
-            self.lane.add(job)
         except (Invalid,OSError,ValueError) as ex:
             return messagebox.showinfo('无法加入队列',str(ex),parent=self.w)
-        if self.queue_store and self.queue_folder is None:self.queue_folder=job.folder
-        if not self.save_queue():
-            self.lane.remove(job.tag)
-            return messagebox.showerror('未加入队列',self.store_error,parent=self.w)
-        if first:self.start_next()
-        else:
-            self.route.config(text='已加入第 %d 位  ·  '%len(self.lane.jobs)+job.title,fg=GREEN)
-            self.redraw_lane()
+        return self.enqueue([job])
     def resume_lane(self):
         if self.closing or self.busy is not None or not self.lane.jobs or self.scanning:return
         if self.warning=='scan':return messagebox.showerror('队列已暂停','请先检查保存位置并刷新。')
+        # Restored checkpoints never carry forward a traffic approval. Confirm the set once.
+        packages=[j for j in self.lane.jobs if j.j==8 and not j.record and not j.approved]
+        if len(packages)>1:
+            body='、'.join(j.gpu for j in packages)+'\n\n将按顺序核对和补齐这 %d 个 ComfyUI 安装包，缺失文件从 GitHub 下载。每包超过 3 GB 或空间不足时再次询问。'%len(packages)
+            if not messagebox.askyesno('继续安装包队列',body,parent=self.w,default='no'):return
+            for j in packages:j.approved=comfy.PACKAGE_LIMIT
         self.start_next()
     def start_next(self):
         if self.busy is not None or not self.lane.jobs or self.closing:return
@@ -706,11 +914,10 @@ class Archive:
         self.cancel_tag=None;self.checking=bool(job.record)
         self.drop.config(state='disabled' if self.checking else 'normal')
         self.route.config(text=self.routing+' · '+job.title+' · 校验完成后自动继续',fg=MUTED)
-        self.keep.config(state='disabled');self.limit.config(state='disabled')
+        self.limit.config(state='disabled')
         self.floor=floor=int(self.reserve.get())*10**9
-        self.alternate=bool(d.get('edition'))
+        self.alternate=bool(d.get('edition')) and j!=8
         self.meter=meter=Meter()
-        protect=self.protect.get()
         self.latest=job.title+' · '+self.routing;self.power.config(text='准备中',fg=MUTED)
         if job.tag=='20':self.talk_key=talk94.profile(d)
         self.busy=j;self.pause=ev=threading.Event()
@@ -739,7 +946,7 @@ class Archive:
             return 'pause'
         def work():
             try:
-                with keep_awake(protect,lambda t:self.events.put(('power',0,t))):
+                with keep_awake(True,lambda t:self.events.put(('power',0,t))):
                     entry,result=queue95.execute(job,root,mode,ev,self.events.put,meter,confirm,floor,run,on_source=decide)
                 meter.finish(entry.status);self.events.put(('done',entry,result))
             except Stopped as ex:
@@ -756,7 +963,7 @@ class Archive:
         paused=self.pause.is_set()
         self.drop.config(state='disabled');self.stop.config(state='disabled')
         self.active_tag=None;self.live=None;self.busy=None;self.checking=False
-        self.limit.config(state='readonly');self.keep.config(state='normal')
+        self.limit.config(state='readonly')
         self.info.config(text=msg if mode=='done' else job.title+' · '+msg.split('\n')[0])
         if mode=='done':
             self.items[job.tag]=entry
@@ -794,14 +1001,15 @@ class Archive:
         entries={'%02d'%d['id']:d for d in CAT}
         entries['20']=self.talk_item()
         entries.update({r.tag:r.d for r in self.rows if r.offered})
-        entries.update({tag:x.d for tag,x in self.items.items() if ('-v' in tag or x.d.get('checked') and not self.direct) and x.status!='记录异常'})
+        entries.update({tag:x.d for tag,x in self.items.items() if not tag.startswith('09-v') and ('-v' in tag or x.d.get('checked') and not self.direct) and x.status!='记录异常'})
         self.reset_sources();key=self.audit_id;ev=self.audit_stop=threading.Event()
         self.audit_size=len(entries);self.audit_running=True
         self.rebuild()
         self.audit_btn.config(text='停止检测');self.route.config(text='正在核对公开仓库清单，不下载文件。')
         def work():
             try:
-                routes.batch(entries,ev,lambda tag,a:self.audit_q.put((key,tag,a)),direct=self.direct)
+                with keep_awake(True,lambda _:None):
+                    routes.batch(entries,ev,lambda tag,a:self.audit_q.put((key,tag,a)),direct=self.direct)
             except Stopped:pass
             except Exception:ev.set()
             finally:self.audit_q.put((key,None,ev.is_set()))
@@ -857,6 +1065,7 @@ class Archive:
             status.config(text='拟清理 %d 个落盘文件、%d 个独占断点，合计 %s。保留 %d 个文件和 %d 个受保护断点。'%(len(checked.selected(legacy)),len(checked.parts),size_text(checked.size(legacy)),snap.saved-len(checked.selected(legacy)),snap.shared))
             go.config(state='normal' if count else 'disabled')
         def work(fn):
+            @awake_task
             def job():
                 try:messages.put(('result',fn()))
                 except Stopped:messages.put(('stop',None))
@@ -1025,6 +1234,9 @@ class Archive:
             self.queue_ready()
         while not self.events.empty():
             mode,frac,msg=self.events.get();j=self.busy
+            if mode=='release_progress':
+                if self.release_pending==frac and not self.release_stop.is_set():self.route.config(text=msg)
+                continue
             if mode=='release':
                 self.finish_release(frac,msg);continue
             if mode=='power':

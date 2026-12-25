@@ -63,12 +63,6 @@ def build_settings(a):
     tips.note(a.limit,tips.RESERVE,'请先暂停队列或等待任务完成。')
     a.limit.pack(side='left',padx=(8,0))
     a.limit.bind('<<ComboboxSelected>>',lambda _:a.inspect())
-    bar=line(box)
-    a.keep=tk.Checkbutton(bar,text='下载和校验时防止自动睡眠',bg='white',fg=FG,variable=a.protect,activebackground='white')
-    tips.note(a.keep,disabled='任务执行期间已锁定，请先暂停队列。')
-    a.keep.pack(side='left')
-    a.audit_btn=action(bar,'检测来源',a.sources)
-    if a.direct:tips.note(a.audit_btn,lambda: '只匹配魔搭与内置清单，不访问 HF 官网，不下载权重。' if a.audit_btn.cget('text')=='检测来源' else None)
     tk.Label(box,wraplength=398,justify='left',text=direct101.INFO if a.direct else '魔搭优先直连。缺文件由 HF 补齐，中断后先重试，改用 HF 前询问。',fg=MUTED,bg='white',font=(FONT,9)).pack(anchor='w',pady=(6,0))
     tk.Checkbutton(box,text='启动时自动继续上次运行中的任务',variable=a.auto_resume,
                    command=a.change_auto_resume,bg='white',fg=FG,activebackground='white').pack(anchor='w',pady=(5,0))

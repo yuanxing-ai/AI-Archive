@@ -1,4 +1,4 @@
-"""One worker and up to two waiting jobs. Queue mutations run on the Tk thread."""
+"""One worker and up to nine waiting jobs. Queue mutations run on the Tk thread."""
 from dataclasses import dataclass
 from copy import deepcopy
 import re,time
@@ -7,7 +7,7 @@ import inventory as inv
 import tasks91
 from monitor import size_text,rate_text,duration
 
-MAX=3
+MAX=10
 ROUTING='自动选源 · 魔搭优先'
 COLORS={'ok':'#D9F3E6','local':'#E1F3ED','check':'#FFF1CC','bad':'#FCE4DE',
         'running':'#D7EFFD','pending':'#EAE7FA','plain':'white'}
@@ -30,12 +30,16 @@ class Job:
     folder:tuple
     record:str=''
     approved:int=0
+    remaining:tuple=()  # Legacy preview checkpoint, expanded on entry to Lane.
     @property
     def tag(self):return self.item.get('edition') or '%02d'%self.item['id']
     @property
     def title(self):
         d=self.item
-        if 'gpu' in d:return d['name']+' · '+self.gpu
+        if 'gpu' in d:
+            title=d['name']
+            if self.gpu and not title.endswith(' · '+self.gpu):title+=' · '+self.gpu
+            return title
         if d['id']==20:
             import talk94
             return d['name']+' · '+talk94.title(d)
@@ -50,10 +54,36 @@ class Lane:
     def position(self,tag):
         return next((i for i,x in enumerate(self.jobs,1) if x.tag==tag),0)
     def add(self,job):
-        if self.position(job.tag):raise e.Invalid('此项已在队列中。')
-        if len(self.jobs)>=MAX:raise e.Invalid('队列已满，最多 3 项，含当前任务。')
-        if self.jobs and self.jobs[0].folder!=job.folder:raise e.Invalid('待执行项目和原队列的磁盘不一致。')
-        self.jobs.append(deepcopy(job))
+        self.add_many([job])
+
+    def add_many(self,jobs):
+        # Validate the whole selection before changing a live queue. Never copy its worker.
+        incoming=[]
+        for job in jobs:
+            new=deepcopy(job)
+            incoming.append(new)
+            if new.remaining:
+                import comfy
+                tail=comfy.check_sequence(new.tag,list(new.remaining))
+                new.remaining=()
+                incoming.extend(comfy.job(t,new.folder) for t in tail)
+        if not incoming:raise e.Invalid('请先选择安装包。')
+        free=MAX-len(self.jobs)
+        if len(incoming)>free:
+            raise e.Invalid('队列最多 %d 项，剩余 %d 个位置，本次选择了 %d 项。请减少选择或移出等待项。'%(MAX,free,len(incoming)))
+        seen=set()
+        packages=set()
+        folder=(self.jobs or incoming)[0].folder
+        for job in self.jobs+incoming:
+            if job.folder!=folder:raise e.Invalid('待执行项目和原队列的磁盘不一致。')
+            if job.tag in seen:raise e.Invalid('此项已在队列中。')
+            seen.add(job.tag)
+            if job.j==8:
+                label=job.gpu or (next(iter(job.item['gpu'])) if len(job.item['gpu'])==1 else '')
+                if label and label in packages:raise e.Invalid('该安装包已在队列中。')
+                if label:packages.add(label)
+        self.jobs.extend(incoming)
+
     def remove(self,tag):
         i=self.position(tag)
         if i:return self.jobs.pop(i-1)

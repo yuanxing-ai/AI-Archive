@@ -93,7 +93,7 @@ class HelpTests(unittest.TestCase):
      self.assertFalse(px<=x<=px+366 and py<=y<=py+90)
  def test_all_controls(self):
   labels=set()
-  for name in ('dashboard','start','views96','watch_ui','offline_ui','assistant_ui','update_ui'):
+  for name in ('dashboard','start','views96','comfy','watch_ui','offline_ui','assistant_ui','update_ui'):
    p=Path(t.__file__).parent/(name+'.py')
    for c in ast.walk(ast.parse(p.read_text())):
     if not isinstance(c,ast.Call):continue
@@ -109,7 +109,6 @@ class HelpTests(unittest.TestCase):
   for d in engine.CAT:labels.add(start.Archive.caption(None,d))
   labels.update('隐藏选中 恢复显示 整理目录 撤销整理 导出库存 查重复 制作迁盘清单 核对迁盘 移出队列 加入队列 队列已满 进行中 自检中 继续下载 补充下载 排队校验 查看问题 恢复提醒 停止检测 停止检测中 暂停队列'.split())
   labels.update(['设置 · 2','查新报告 12/14','权重跟踪 · 3','离线保障中心 · 22','魔搭候选 4','我确认这 3 个旧版匹配文件','无旧版待确认文件。'])
-  for org in inventory.PUBLISHERS:labels.add(org+' 主页')
   self.assertFalse([s for s in labels if not t.meaning(s)])
   for label in labels:
    self.assertIn('暂不可用',t.explain(Widget(text=label,state='disabled')))
@@ -122,15 +121,13 @@ class HelpTests(unittest.TestCase):
   self.assertEqual(engine.DEFAULT_RESERVE_GB,10)
  def test_management_reason(self):
   import dashboard
-  dlg=SimpleNamespace(readonly=True,running=False,detail_btn=Widget(text='查看明细'),verify_btn=Widget(text='校验选中'),tools_btn=Widget(text='工具'),open_btn=Widget(text='打开模型目录'),saved=lambda:[item],check_btn=Widget(text='检查更新'))
+  dlg=SimpleNamespace(readonly=True,running=False,detail_btn=Widget(text='查看明细'),verify_btn=Widget(text='校验选中'),tools_btn=Widget(text='工具'),open_btn=Widget(text='打开模型目录'),saved=lambda:[item])
   dashboard.Dashboard.controls(dlg,None)
   self.assertIn('只供浏览',t.explain(dlg.tools_btn))
   self.assertIn('先选中',t.explain(dlg.detail_btn))
   dlg.readonly=False
   item=SimpleNamespace(d={},rows=[1],record=True,status='校验通过')
   dashboard.Dashboard.controls(dlg,item)
-  self.assertIn('没有适用',t.explain(dlg.check_btn))
+  self.assertFalse(hasattr(dlg,'check_btn'))
   self.assertNotIn('暂不可用',t.explain(dlg.verify_btn))
-  item.d['repos']=['Test']
-  dashboard.Dashboard.controls(dlg,item)
-  self.assertNotIn('暂不可用',t.explain(dlg.check_btn))
+  self.assertNotIn('暂不可用',t.explain(dlg.tools_btn))

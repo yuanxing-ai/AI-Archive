@@ -77,7 +77,9 @@ def tick():
             # Mark this interval before dispatch to avoid repeated paid calls on errors.
             c['last']=now.isoformat()
             w.put(w.home(),SETTINGS,c)
-            rep=w.research(root,c['options'],threading.Event())
+            from monitor import keep_awake
+            with keep_awake(True,lambda _:None):
+                rep=w.research(root,c['options'],threading.Event())
             msg='完成，候选 %d 项，来源异常 %d 项。'%(len(rep['findings']),len(rep['problems'])) if rep['ai'] else rep['summary']
         except Exception as ex:msg='未完成　'+(str(ex) if isinstance(ex,e.Invalid) else type(ex).__name__)
         w.put(w.home(),'status.json',dict(at=w.inv.today(),msg=msg))

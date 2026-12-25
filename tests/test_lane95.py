@@ -35,7 +35,7 @@ class Test(unittest.TestCase):
   stack.enter_context(patch.object(e,'query_sources',side_effect=entries))
   self.net=stack.enter_context(patch.object(e,'request',side_effect=lambda url,n=0,**kwargs:Response(self.data,n)))
   self.app=a=start.Archive(Widget());a.root=self.root;a.items=inv.scan(self.root)[0]
-  a.protect.set(False);a.reserve.set('0');a.rebuild()
+  a.reserve.set('0');a.rebuild()
   self.app.cv.yview()
  def click(self,tag):
   a=self.app;i=next(i for i,r in enumerate(a.rows) if r.tag==tag)
@@ -60,8 +60,7 @@ class Test(unittest.TestCase):
    self.click('02');self.click('03');self.click('04')
    self.assertEqual(self.color('03'),q.COLORS['pending'])
    self.assertEqual(self.color('02'),q.COLORS['running'])
-   i=next(i for i,r in enumerate(a.rows) if r.tag=='06');self.assertEqual(a.actions[i].cget('state'),'disabled')
-   a.begin(5);self.assertEqual(len(a.lane.jobs),3);self.assertTrue(self.showinfo.called)
+   i=next(i for i,r in enumerate(a.rows) if r.tag=='06');self.assertEqual(a.actions[i].cget('text'),'加入队列')
    self.idle()
   self.assertFalse(self.showerror.called,self.showerror.call_args)
   self.assertEqual([k for k,v in self.order],['plan','verify']*3)

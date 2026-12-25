@@ -14,7 +14,7 @@ TAG = re.compile('v' + r'\.'.join([SEMVER] * 3))
 SLUG = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9_.-]{1,100}')
 # Keep an explicit allow-list. Never glob a developer's project for files to publish.
 APP = tuple('''
-    Start.cmd edition.txt direct101.py start.py tips100.py views96.py
+    Start.cmd edition.txt model_updates.py comfy.py direct101.py start.py tips100.py views96.py
     offline_ui.py vault9.py rescue9.py demo9.py restore9.py providers9.py
     assistant_ui.py dashboard.py engine.py sources91.py tasks91.py cleanup92.py
     community.py inventory.py layout.py local_schedule.py maintenance.py monitor.py

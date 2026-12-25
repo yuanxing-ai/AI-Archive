@@ -32,7 +32,8 @@ def pack(job):
     alt=d.get('edition')
     record=job.record
     extra_state={'checked':d['checked']} if d.get('checked') and not alt else {}
-    return dict(**extra_state,tag=job.tag, pin=[s[1] for s in d['repos']] if alt else [],
+    if job.remaining:extra_state['remaining']=list(job.remaining)
+    return dict(**extra_state,tag=job.tag, pin=[s[1] for s in d.get('repos',[])] if alt else [],
                 extra=d['repos'][0][0] if d['id']==0 else '',
                 talk=d.get('talk94',''), extend=d.get('extend94',''),
                 gpu=job.gpu if 'gpu' in d and not record else '',
@@ -51,7 +52,10 @@ def unpack(row,folder):
         if row['extend']:
             if row['extend'] not in talk94.OPTIONS:raise e.Invalid('补充方案已变化。')
             d['extend94']=row['extend']
-    if '-v' in tag:
+    if tag.startswith('09-v'):
+        import comfy
+        d=comfy.package(tag)
+    elif '-v' in tag:
         if not isinstance(row['pin'],list):raise e.Invalid('版本无效。')
         d=inv.edition(d,row['pin'])
     elif 'checked' in row:
@@ -66,6 +70,9 @@ def unpack(row,folder):
     if model==5 and record and '-v' not in tag and row['digest']!=fingerprint(d):
         d=inv.base_model(d)
     restored=q.Job(model-1,d,row['gpu'],folder,record)
+    if 'remaining' in row:
+        import comfy
+        restored.remaining=comfy.check_sequence(tag,row['remaining'])
     if pack(restored)!=row:raise e.Invalid('任务版本或文件范围已变化。')
     return restored
 
@@ -111,6 +118,7 @@ class Store:
         key=identity(folder)
         value['lanes'].pop(key,None)
         if jobs:
+            if len(jobs)>q.MAX:raise e.Invalid('任务超出队列上限。')
             if any(j.folder!=folder for j in jobs):raise e.Invalid('队列的磁盘身份不一致。')
             value['lanes'][key]=dict(folder=list(folder),jobs=[pack(j) for j in jobs],
                                      direct=bool(direct),resume=bool(running and value['auto']))

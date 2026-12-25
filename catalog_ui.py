@@ -67,6 +67,8 @@ class Catalog:
         auto, direct = a.updates.catalog_auto.get(), a.direct
         self.running = True
         a.sync_button.config(text='同步中…', state='disabled')
+        from monitor import awake_task
+        @awake_task
         def worker():
             data, error = None, ''
             try:

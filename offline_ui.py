@@ -240,10 +240,10 @@ class Center:
         self.busy=True;self.preview=[];self.confirm.config(state='disabled')
         self.clock=0;self.cb=callback;self.ev.clear();self.stop.config(state='normal')
         for b in self.buttons:b.config(state='disabled')
-        self.profile.config(state='disabled');self.state.config(text='处理中…');protect=self.owner.protect.get()
+        self.profile.config(state='disabled');self.state.config(text='处理中…')
         def job():
             try:
-                with keep_awake(protect,lambda s:None):r=fn()
+                with keep_awake(True,lambda s:None):r=fn()
                 self.q.put(('ok',r))
             except e.Stopped as ex:self.q.put(('stop',str(ex)))
             except Exception as ex:self.q.put(('error',ex))
